@@ -33,6 +33,12 @@ One service each for web, api and worker from this repository (root directory `/
 - web: `API_INTERNAL_URL=http://<api private domain>:4000`; it has the only public domain.
 - SMTP works only on Railway's Pro plan and above; use `RESEND_API_KEY` otherwise.
 
+## Testing without a mail domain
+`REQUIRE_EMAIL_VERIFICATION=false` on the API lets people register and sign in with no confirmation email. Anyone
+can then register with any address, including one that has a pending invitation. Turn it back on before launch and
+delete the test accounts: they stay marked as confirmed. Invitations still appear on a new user's first screen;
+password reset and other emails still need a working mail service.
+
 ## Client addresses
 The web app must sit behind an HTTPS load balancer that **appends** to `X-Forwarded-For`, and the API must be
 reachable only from the web app. `TRUST_PROXY_HOPS` defaults to 1 in production for that layout. If Next.js is

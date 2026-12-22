@@ -69,7 +69,8 @@ export class AuthService {
     const user = await this.db.platform.user.create({
       data: { email: input.email, passwordHash, profile: { create: { fullName: input.fullName } } },
     });
-    await this.sendVerification(user);
+    if (this.env.REQUIRE_EMAIL_VERIFICATION) await this.sendVerification(user);
+    else await this.db.platform.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
   }
 
   private async issueToken(userId: string, purpose: "EMAIL_VERIFICATION" | "PASSWORD_RESET", hours: number) {
@@ -156,7 +157,11 @@ export class AuthService {
       }
       fail(401, "INVALID_CREDENTIALS", valid && user?.twoFactorEnabledAt && !locked ? "That code isn't right" : "Invalid email or password");
     }
-    if (!user!.emailVerifiedAt) fail(403, "EMAIL_NOT_VERIFIED", "Confirm your email before signing in");
+    if (!user!.emailVerifiedAt) {
+      if (this.env.REQUIRE_EMAIL_VERIFICATION) fail(403, "EMAIL_NOT_VERIFIED", "Confirm your email before signing in");
+      // Accounts made while confirmation was still on.
+      await this.db.platform.user.update({ where: { id: user!.id }, data: { emailVerifiedAt: new Date() } });
+    }
     await this.db.platform.user.update({ where: { id: user!.id }, data: { failedLoginCount: 0, lockedUntil: null } });
     return this.startSession(user!.id, client);
   }

@@ -5,6 +5,7 @@
 - The product is now **PerSend**, with a new logo (brand files in `apps/web/public/brand`).
 - Renamed: packages (`@persend/*`), database and role, cookies (`ps_*`), API key prefix (`ps_`), webhook headers, app link scheme (`persend://`). Existing sessions are signed out.
 - The sidebar no longer shows a scrollbar.
+- `REQUIRE_EMAIL_VERIFICATION=false` turns off sign-up confirmation for closed testing.
 - Email can be sent over HTTPS with Resend (`RESEND_API_KEY`); deployment notes for Railway.
 
 ## 0.9.0 — 2026-12-22 — Phase 8: native client readiness

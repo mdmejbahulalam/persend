@@ -47,7 +47,7 @@ export class AuthController {
   @Post("register") @HttpCode(202) @RateLimit(10, 3600)
   async register(@Body(new Zod(registerInput)) body: z.output<typeof registerInput>) {
     await this.auth.register(body);
-    return { status: "check_email" };
+    return { status: this.env.REQUIRE_EMAIL_VERIFICATION ? "check_email" : "sign_in" };
   }
 
   @Post("verify-email") @HttpCode(204) @RateLimit(20, 900)

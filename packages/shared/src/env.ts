@@ -30,6 +30,11 @@ export const serverEnvSchema = z.object({
   FCM_SERVICE_ACCOUNT_FILE: z.preprocess((v) => v || undefined, z.string().optional()),
   /** Where single sign-on hands a native app back to. */
   NATIVE_REDIRECT_URI: z.string().regex(/^[a-z][a-z0-9+.-]*:\/\/[\w./-]+$/).default("persend://sso"),
+  /**
+   * Off lets people sign in without proving they own their address, so anyone can register as anyone.
+   * For closed testing before a mail domain exists.
+   */
+  REQUIRE_EMAIL_VERIFICATION: z.stringbool().default(true),
   RATE_LIMIT_DISABLED: z.stringbool().default(false),
 });
 

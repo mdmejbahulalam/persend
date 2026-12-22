@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { registerInput } from "@persend/shared";
 import { Alert, Button, Input } from "@persend/ui";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthCard } from "../../../components/auth-card";
@@ -11,6 +11,7 @@ import { api, errorMessage } from "../../../lib/api";
 
 function RegisterForm() {
   const params = useSearchParams();
+  const router = useRouter();
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
@@ -20,8 +21,10 @@ function RegisterForm() {
   const submit = handleSubmit(async (values) => {
     setError(null);
     try {
-      await api("/auth/register", { method: "POST", body: values });
-      setSent(values.email);
+      const { status } = await api<{ status: "check_email" | "sign_in" }>("/auth/register", { method: "POST", body: values });
+      // With email confirmation off there is nothing to wait for.
+      if (status === "sign_in") router.push(`/login?email=${encodeURIComponent(values.email)}`);
+      else setSent(values.email);
     } catch (e) {
       setError(e);
     }
