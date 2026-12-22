@@ -13,8 +13,25 @@ Works on Railway, AWS, DigitalOcean or similar.
 4. Start: `npm start -w @persend/api`, `npm start -w @persend/worker`, `npm start -w @persend/web`.
 
 ## Required in production
-`DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN`, `SMTP_URL` (startup fails without it), `API_INTERNAL_URL`
+`DATABASE_URL`, `JWT_SECRET`, `WEB_ORIGIN`, `SMTP_URL` or `RESEND_API_KEY` (startup fails without one), `API_INTERNAL_URL`
 (read when the **web app is built**).
+
+## Railway
+One service each for web, api and worker from this repository (root directory `/`), plus PostgreSQL and Redis.
+
+| Service | Build command | Start command |
+|---|---|---|
+| api | `npm run build:libs && npm run build -w @persend/api` | `npm start -w @persend/api` |
+| worker | `npm run build:libs && npm run build -w @persend/worker` | `npm start -w @persend/worker` |
+| web | `npm run build:libs && npm run build -w @persend/web` | `npm start -w @persend/web` |
+
+- api: pre-deploy command `npm run db:deploy`, health check `/api/v1/health/ready`, a volume for uploads with
+  `UPLOAD_DIR` pointing at it. Give it no public domain.
+- All three: `NPM_CONFIG_INCLUDE=dev`, so the build tools are installed.
+- api and worker: `NODE_ENV=production`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, mail settings.
+- api: `API_PORT=4000`, `WEB_ORIGIN=https://<web domain>`, `ENCRYPTION_KEY`.
+- web: `API_INTERNAL_URL=http://<api private domain>:4000`; it has the only public domain.
+- SMTP works only on Railway's Pro plan and above; use `RESEND_API_KEY` otherwise.
 
 ## Client addresses
 The web app must sit behind an HTTPS load balancer that **appends** to `X-Forwarded-For`, and the API must be

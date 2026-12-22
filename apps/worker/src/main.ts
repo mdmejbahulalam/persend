@@ -13,7 +13,7 @@ if (!env.REDIS_URL) {
 }
 
 const db = createDatabase(env.DATABASE_URL, { poolSize: 5 });
-const connection = { url: env.REDIS_URL, maxRetriesPerRequest: null };
+const connection = { url: env.REDIS_URL, maxRetriesPerRequest: null, family: 0 };
 
 const queue = new Queue("maintenance", { connection });
 await queue.upsertJobScheduler("purge-expired-credentials", { pattern: "0 * * * *" });

@@ -18,6 +18,23 @@ export interface Mailer {
 
 export function createMailer(env: ServerEnv, outboxFile: string): Mailer {
   const logger = new Logger("Mail");
+  if (env.RESEND_API_KEY) {
+    const key = env.RESEND_API_KEY;
+    return {
+      send({ replyTo, ...mail }) {
+        fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+          body: JSON.stringify({ from: env.MAIL_FROM, ...mail, reply_to: replyTo }),
+          signal: AbortSignal.timeout(10_000),
+        })
+          .then((response) => {
+            if (!response.ok) logger.error(`delivery failed: HTTP ${response.status}`);
+          })
+          .catch((error: Error) => logger.error(`delivery failed: ${error.message}`));
+      },
+    };
+  }
   if (env.SMTP_URL) {
     const transport = createTransport(env.SMTP_URL);
     return {
@@ -26,7 +43,7 @@ export function createMailer(env: ServerEnv, outboxFile: string): Mailer {
       },
     };
   }
-  // Development transport (parseServerEnv forbids running production without SMTP).
+  // Development transport (parseServerEnv forbids running production without a mail service).
   mkdirSync(dirname(outboxFile), { recursive: true });
   return {
     send(mail) {

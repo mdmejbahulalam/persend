@@ -213,7 +213,7 @@ export class PlatformController {
     });
     const actors = await this.db.platform.user.findMany({ where: { id: { in: rows.flatMap((r) => r.actorUserId ?? []) } } });
     return {
-      database, redis, email: Boolean(this.env.SMTP_URL), meetings: this.meetings.provider !== null, payments: this.payments !== null,
+      database, redis, email: Boolean(this.env.SMTP_URL || this.env.RESEND_API_KEY), meetings: this.meetings.provider !== null, payments: this.payments !== null,
       ...(await platformSettings(this.db)),
       audit: rows.map((r) => ({
         id: r.id, action: r.action, actor: actors.find((u) => u.id === r.actorUserId)?.email ?? null,

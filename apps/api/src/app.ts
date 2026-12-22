@@ -99,7 +99,7 @@ class InfrastructureModule implements OnApplicationShutdown {
           provide: REDIS,
           useFactory: () => {
             if (!env.REDIS_URL) return null;
-            const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
+            const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, family: 0 });
             redis.on("error", () => {}); // surfaced by the readiness probe
             return redis;
           },

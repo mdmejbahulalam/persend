@@ -133,7 +133,10 @@ describe("push delivery", () => {
 
 describe("published definitions", () => {
   it("match the code (run `npm run contracts` after changing the API)", async () => {
-    for (const [name, content] of Object.entries(generate())) {
+    const generated = Object.entries(generate());
+    // Generating blocks for seconds; let fetch notice connections the server closed meanwhile.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    for (const [name, content] of generated) {
       expect(readFileSync(new URL(`../contract/${name}`, import.meta.url), "utf8").replace(/\r\n/g, "\n") === content, `${name} is out of date`).toBe(true);
       const served = await call("GET", `/${name}`);
       expect(served.status).toBe(200);

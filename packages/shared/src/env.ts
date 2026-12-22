@@ -8,6 +8,8 @@ export const serverEnvSchema = z.object({
   WEB_ORIGIN: z.url().default("http://localhost:3000"),
   JWT_SECRET: z.string().min(32, "must be at least 32 characters"),
   SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+  /** Sends mail over HTTPS through Resend instead of SMTP, for hosts that block SMTP ports. */
+  RESEND_API_KEY: z.preprocess((v) => v || undefined, z.string().startsWith("re_").optional()),
   MAIL_FROM: z.string().default("PerSend <no-reply@localhost>"),
   CONTACT_EMAIL: z.email().optional(),
   UPLOAD_DIR: z.string().optional(),
@@ -52,7 +54,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     throw new Error("Invalid environment configuration — STRIPE_SECRET_KEY: use a test-mode key outside production");
   }
   if (env.NODE_ENV === "production") {
-    if (!env.SMTP_URL) throw new Error("Invalid environment configuration — SMTP_URL: required in production");
+    if (!env.SMTP_URL && !env.RESEND_API_KEY) throw new Error("Invalid environment configuration — SMTP_URL or RESEND_API_KEY: required in production");
     if (env.ALLOW_PRIVATE_URLS) throw new Error("Invalid environment configuration — ALLOW_PRIVATE_URLS: not allowed in production");
     if (env.RATE_LIMIT_DISABLED) throw new Error("Invalid environment configuration — RATE_LIMIT_DISABLED: not allowed in production");
   }
