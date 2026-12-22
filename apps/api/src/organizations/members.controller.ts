@@ -81,6 +81,14 @@ export class MembersController {
     return { data: page.map(present), nextCursor: rows.length > query.limit ? page.at(-1)!.id : null };
   }
 
+  @Get(":memberId") @RequirePermission("member.view")
+  async one(@Member() member: Membership, @Param("memberId", ParseUUIDPipe) memberId: string) {
+    const row = await this.db.withTenant(member.organizationId, (tx) => tx.organizationMember.findUnique({ where: { id: memberId }, include }));
+    // The same people the list shows.
+    if (!row || (row.status !== "ACTIVE" && !member.permissions.has("member.remove"))) fail(404, "NOT_FOUND", "Person not found");
+    return present(row);
+  }
+
   @Get(":memberId/avatar")
   async avatar(@Member() member: Membership, @Param("memberId", ParseUUIDPipe) memberId: string, @Res() res: Response) {
     const target = await this.db.withTenant(member.organizationId, (tx) => tx.organizationMember.findUnique({ where: { id: memberId }, include }));

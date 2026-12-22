@@ -70,7 +70,10 @@ export const createChannelInput = z.strictObject({
   description: optionalText(250),
   departmentId: z.uuid().nullable().optional(),
 });
+export const CHANNEL_COLORS = ["red", "orange", "green", "teal", "blue", "violet", "pink"] as const;
+export type ChannelColor = (typeof CHANNEL_COLORS)[number];
 export const updateConversationInput = z.strictObject({
+  color: z.enum(CHANNEL_COLORS).nullable().optional(),
   name: channelName.optional(),
   title: optionalText(80),
   topic: optionalText(120),
@@ -119,7 +122,9 @@ export interface ConversationResponse {
   id: string;
   type: "CHANNEL" | "DIRECT" | "GROUP";
   name: string;
-  channel: { type: ChannelKind | "PROJECT"; description: string | null; topic: string | null; isDefault: boolean; archived: boolean } | null;
+  channel: { type: ChannelKind | "PROJECT"; description: string | null; topic: string | null; isDefault: boolean; archived: boolean; color: ChannelColor | null } | null;
+  /** Changes whenever the picture does; null without one. */
+  picture: string | null;
   /** The other people, for direct and group conversations. */
   people: PersonRef[];
   joined: boolean;

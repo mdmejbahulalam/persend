@@ -5,6 +5,10 @@
 - The product is now **PerSend**, with a new logo (brand files in `apps/web/public/brand`).
 - Renamed: packages (`@persend/*`), database and role, cookies (`ps_*`), API key prefix (`ps_`), webhook headers, app link scheme (`persend://`). Existing sessions are signed out.
 - The sidebar no longer shows a scrollbar.
+- Names and pictures lead to a profile page.
+- Channel colours and pictures.
+- Paste or drop images into a message, with a preview before sending.
+- New messages animate into place.
 - A sound for new notifications, with a switch per device on the Activity page.
 - Pop-up windows have a close button.
 - `REQUIRE_EMAIL_VERIFICATION=false` turns off sign-up confirmation for closed testing.

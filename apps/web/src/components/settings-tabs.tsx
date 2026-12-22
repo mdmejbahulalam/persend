@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "./person-link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   ORGANIZATION_SIZES, PERMISSIONS, type InvitationResponse, type MemberResponse, type Permission, type RoleResponse,
@@ -142,7 +143,7 @@ export function Members() {
         {members.data?.pages.flatMap((p) => p.data).map((m) => (
           <li key={m.id} className="flex items-center gap-3 py-2">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-medium">{m.fullName}</span>
+              <PersonLink id={m.id} className="block truncate text-[14px] font-medium hover:underline">{m.fullName}</PersonLink>
               <span className="block truncate text-xs text-muted">{m.email} · {m.roles.map((r) => r.name).join(", ")}{m.status !== "ACTIVE" && ` · ${m.status.toLowerCase()}`}</span>
             </span>
             <Button variant="secondary" size="sm" onClick={() => setEditing(m)} aria-label={`Manage ${m.fullName}`}>Manage</Button>

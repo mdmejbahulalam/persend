@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../person-link";
 import { useQuery } from "@tanstack/react-query";
 import { type FileResponse, MAX_FILE_BYTES, PRIORITIES, type ProjectResponse, TASK_STATUSES, type TaskDetail } from "@persend/shared";
 import { Alert, Button, Input, Loading, Select, Textarea } from "@persend/ui";
@@ -135,7 +136,7 @@ function Editor({ task, project, onOpen, onClose }: { task: TaskDetail; project:
         {task.comments.map((c) => (
           <div key={c.id} className="mb-2">
             <p className="text-xs text-muted">
-              {c.author.name} · {new Date(c.createdAt).toLocaleString()}
+              <PersonLink id={c.author.id}>{c.author.name}</PersonLink> · {new Date(c.createdAt).toLocaleString()}
               {c.canDelete && !readOnly && <button className="ml-2 text-danger" onClick={() => removeComment.mutate(c.id)}>Delete</button>}
             </p>
             <p className="whitespace-pre-wrap">{c.text}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../person-link";
 import { LABEL_COLORS, type LabelColor, PRIORITIES, type ProjectResponse } from "@persend/shared";
 import { Alert, Button, Dialog, Input, Select, Textarea } from "@persend/ui";
 import { useRouter } from "next/navigation";
@@ -65,8 +66,8 @@ export function ProjectSettings({ project }: { project: ProjectResponse }) {
         <ul>
           {project.members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-2 py-1">
-              <PersonAvatar person={m} showPresence className="size-7" />
-              <span className="min-w-0 flex-1 truncate">{m.name}{m.id === self && " (you)"}</span>
+              <PersonLink id={m.id} decorative><PersonAvatar person={m} showPresence className="size-7" /></PersonLink>
+              <span className="min-w-0 flex-1 truncate"><PersonLink id={m.id}>{m.name}</PersonLink>{m.id === self && " (you)"}</span>
               {m.isManager && <span className="text-xs text-muted">Manager</span>}
               {editable && m.id !== self && (
                 <>

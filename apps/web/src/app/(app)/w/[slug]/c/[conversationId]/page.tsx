@@ -8,9 +8,10 @@ import { useParams } from "next/navigation";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Composer } from "../../../../../../components/chat/composer";
 import { DetailsPanel } from "../../../../../../components/chat/details";
-import { Message } from "../../../../../../components/chat/message";
+import { Message, PersonAvatar } from "../../../../../../components/chat/message";
 import { Pending } from "../../../../../../components/chat/pending";
-import { ChannelIcon } from "../../../../../../components/chat/sidebar-conversations";
+import { ConversationIcon } from "../../../../../../components/chat/conversation-icon";
+import { PersonLink } from "../../../../../../components/person-link";
 import { ThreadPanel } from "../../../../../../components/chat/thread";
 import { Page, useWorkspace } from "../../../../../../components/workspace";
 import { api, errorMessage } from "../../../../../../lib/api";
@@ -75,9 +76,13 @@ function Conversation({ conversation }: { conversation: ConversationDetail }) {
   }, [visible, connected, conversation.joined, id, newest]);
 
   const description = conversation.channel?.topic;
+  const direct = conversation.type === "DIRECT" ? conversation.people[0] : undefined;
 
   return (
-    <Page flush title={conversation.name} icon={conversation.channel && <ChannelIcon type={conversation.channel.type} />}
+    <Page flush
+      title={direct ? <PersonLink id={direct.id}>{conversation.name}</PersonLink> : conversation.name}
+      icon={direct ? <PersonLink id={direct.id} decorative><PersonAvatar person={direct} className="size-7" /></PersonLink>
+        : <ConversationIcon conversation={conversation} className={conversation.channel && !conversation.picture ? "size-4" : "size-7"} />}
       actions={conversation.joined && (
         <>
           <CallButton conversationId={id} title={conversation.name} canStart={conversation.canPost} />
@@ -104,6 +109,8 @@ function Conversation({ conversation }: { conversation: ConversationDetail }) {
       ) : (
         <>
           <div ref={scroller} role="log" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-2 py-3"
+            // Pictures arrive after their message; stay at the bottom when one grows the list.
+            onLoadCapture={() => { const el = scroller.current; if (el && atBottom.current) el.scrollTop = el.scrollHeight; }}
             onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
             {messages.hasNextPage && (
               <div className="mb-2 text-center">

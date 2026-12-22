@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../../../../../../components/person-link";
 import { useQuery } from "@tanstack/react-query";
 import type { MeetingResponse } from "@persend/shared";
 import { Alert, Button, Dialog, Loading } from "@persend/ui";
@@ -66,7 +67,7 @@ export default function Meeting() {
           {notice && <Alert tone="info">{notice}</Alert>}
           {Boolean(error) && <Alert>{errorMessage(error)}</Alert>}
           <p className="text-[14px] text-muted">
-            {STATUS[m.status]} · Hosted by {m.isHost ? "you" : m.host.name}
+            {STATUS[m.status]} · Hosted by {m.isHost ? "you" : <PersonLink id={m.host.id}>{m.host.name}</PersonLink>}
             {m.scheduledStart && ` · ${new Date(m.scheduledStart).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}`}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -88,8 +89,8 @@ export default function Meeting() {
             <ul>
               {m.participants.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 py-1 text-[14px]">
-                  <PersonAvatar person={p} showPresence className="size-7" />
-                  <span className="min-w-0 flex-1 truncate">{p.name}{p.id === self && " (you)"}</span>
+                  <PersonLink id={p.id} decorative><PersonAvatar person={p} showPresence className="size-7" /></PersonLink>
+                  <span className="min-w-0 flex-1 truncate"><PersonLink id={p.id}>{p.name}</PersonLink>{p.id === self && " (you)"}</span>
                   {p.joined && <span className="text-xs text-success">In the call</span>}
                   {open && m.isHost && p.id !== self && <Button variant="ghost" size="sm" aria-label={`Remove ${p.name}`} onClick={() => remove.mutate(p.id)}>Remove</Button>}
                 </li>

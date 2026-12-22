@@ -43,10 +43,9 @@ test("register, create a workspace, invite, join and manage", async ({ page, bro
   await expect(second.getByRole("link", { name: "Roles" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "People" }).click();
-  await page.getByRole("button", { name: /Carl Colleague/ }).click();
-  await expect(page.getByRole("complementary", { name: "Profile" })).toContainText(colleague);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("complementary", { name: "Profile" })).toHaveCount(0);
+  await page.getByRole("link", { name: /Carl Colleague/ }).click();
+  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByText(colleague)).toBeVisible();
 
   await page.getByRole("link", { name: "Workspace settings" }).click();
   await page.getByRole("link", { name: "Members" }).click();

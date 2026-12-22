@@ -31,6 +31,11 @@ body {
 }
 
 /* Rich text, in the composer and in messages */
+/* A new message eases into place. */
+@keyframes message-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+.message-in { animation: message-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: left bottom; }
+@media (prefers-reduced-motion: reduce) { .message-in { animation: none; } }
+
 .rich p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .rich ul { list-style: disc; padding-left: 1.25rem; }
 .rich ol { list-style: decimal; padding-left: 1.25rem; }

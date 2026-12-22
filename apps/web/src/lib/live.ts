@@ -39,6 +39,9 @@ const upsert = (list: MessageResponse[], message: MessageResponse) =>
     ? list.map((m) => (m.id === message.id ? message : m))
     : [...list, message].sort((a, b) => a.seq - b.seq);
 
+/** Messages from others that came in while this page was open; they are animated into place. */
+export const arrived = new Set<string>();
+
 /** Puts a message wherever it is shown. Safe to apply twice. */
 export function applyMessage(client: QueryClient, orgId: string, message: MessageResponse, isNew: boolean) {
   const { conversationId, threadRootId, id } = message;
@@ -83,6 +86,7 @@ export function useLiveConnection(orgId: string, memberId: string) {
     });
 
     connection.on("message:created", ({ data }: EventEnvelope<MessageResponse>) => {
+      if (data.sender.id !== memberId) arrived.add(data.id);
       applyMessage(client, orgId, data, true);
       setTyping(data.conversationId, data.sender.id, null);
       refresh("conversations");

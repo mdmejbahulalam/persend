@@ -3703,15 +3703,45 @@
               },
               "archived": {
                "type": "boolean"
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "enum": [
+                  "blue",
+                  "green",
+                  "orange",
+                  "pink",
+                  "red",
+                  "teal",
+                  "violet"
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
               }
              },
              "required": [
               "archived",
+              "color",
               "description",
               "isDefault",
               "topic",
               "type"
              ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "picture": {
+           "anyOf": [
+            {
+             "type": "string"
             },
             {
              "type": "null"
@@ -3779,6 +3809,7 @@
           "name",
           "participants",
           "people",
+          "picture",
           "type",
           "unreadCount"
          ]
@@ -3836,6 +3867,25 @@
        "schema": {
         "type": "object",
         "properties": {
+         "color": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "red",
+             "orange",
+             "green",
+             "teal",
+             "blue",
+             "violet",
+             "pink"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "name": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$"
@@ -4265,6 +4315,168 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/conversations/{conversationId}/picture": {
+   "put": {
+    "operationId": "Conversations_setPicture",
+    "tags": [
+     "Conversations"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "file": {
+          "type": "string",
+          "format": "binary"
+         }
+        },
+        "required": [
+         "file"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "Conversations_removePicture",
+    "tags": [
+     "Conversations"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "get": {
+    "operationId": "Conversations_picture",
+    "tags": [
+     "Conversations"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
      },
      "default": {
       "description": "Error",
@@ -6083,6 +6295,61 @@
    }
   },
   "/organizations/{organizationId}/members/{memberId}": {
+   "get": {
+    "operationId": "Members_one",
+    "tags": [
+     "Members"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MemberResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "memberId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "member.view"
+   },
    "patch": {
     "operationId": "Members_update",
     "tags": [
@@ -12095,15 +12362,45 @@
          },
          "archived": {
           "type": "boolean"
+         },
+         "color": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "blue",
+             "green",
+             "orange",
+             "pink",
+             "red",
+             "teal",
+             "violet"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "required": [
          "archived",
+         "color",
          "description",
          "isDefault",
          "topic",
          "type"
         ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "picture": {
+      "anyOf": [
+       {
+        "type": "string"
        },
        {
         "type": "null"
@@ -12164,6 +12461,7 @@
      "mentionCount",
      "name",
      "people",
+     "picture",
      "type",
      "unreadCount"
     ]

@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../../../../../components/person-link";
 import { useQuery } from "@tanstack/react-query";
 import { type FileResponse, MAX_FILE_BYTES } from "@persend/shared";
 import { Alert, Button, EmptyState, Loading } from "@persend/ui";
@@ -42,7 +43,7 @@ export default function FilesPage() {
               {f.isImage ? <ImageIcon className="size-4 text-muted" /> : <FileText className="size-4 text-muted" />}
               <span className="min-w-0 flex-1">
                 <a href={fileUrl(org.id, f.id)} target="_blank" rel="noopener" download={f.isImage ? undefined : f.name} className="block truncate text-[14px] font-medium hover:underline">{f.name}</a>
-                <span className="block text-xs text-muted">{f.uploader.name} · {fileSize(f.sizeBytes)} · {new Date(f.createdAt).toLocaleDateString()}</span>
+                <span className="block text-xs text-muted"><PersonLink id={f.uploader.id}>{f.uploader.name}</PersonLink> · {fileSize(f.sizeBytes)} · {new Date(f.createdAt).toLocaleDateString()}</span>
               </span>
               <Button variant="secondary" size="sm" aria-label={`Save ${f.name}`} onClick={() => save.mutate(f.id)}>Save</Button>
               {f.canDelete && <Button variant="ghost" size="sm" className="text-danger" aria-label={`Delete ${f.name}`} onClick={() => confirm(`Delete ${f.name} for everyone?`) && remove.mutate(f.id)}>Delete</Button>}

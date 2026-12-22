@@ -5,7 +5,8 @@ import { Alert, Avatar, Button, Menu, MenuItem, MenuSeparator } from "@persend/u
 import { MessageSquare, MoreHorizontal, Pin } from "lucide-react";
 import { useState } from "react";
 import { api, errorMessage } from "../../lib/api";
-import { useLive } from "../../lib/live";
+import { arrived, useLive } from "../../lib/live";
+import { PersonLink } from "../person-link";
 import { PRESENCE, useWorkspace } from "../workspace";
 import { Attachments } from "./attachments";
 import { Composer } from "./composer";
@@ -34,6 +35,7 @@ export function Message({ message, people, canPost, editing, onEdit, onOpenThrea
 }) {
   const { org, can } = useWorkspace();
   const [error, setError] = useState("");
+  const [isNew] = useState(() => arrived.has(message.id));
   const client = useQueryClient();
   const base = `/organizations/${org.id}/messages/${message.id}`;
   const mine = message.sender.id === org.membership.memberId;
@@ -65,11 +67,11 @@ export function Message({ message, people, canPost, editing, onEdit, onOpenThrea
   const deleted = message.deletedAt !== null;
 
   return (
-    <article aria-label={`${message.sender.name} at ${time(message.createdAt)}`} className="group relative flex gap-3 rounded-lg px-2 py-1.5 hover:bg-sidebar">
-      <PersonAvatar person={message.sender} className="mt-0.5" />
+    <article aria-label={`${message.sender.name} at ${time(message.createdAt)}`} className={`group relative flex gap-3 rounded-lg px-2 py-1.5 hover:bg-sidebar ${isNew ? "message-in" : ""}`}>
+      <PersonLink id={message.sender.id} className="mt-0.5 self-start" decorative><PersonAvatar person={message.sender} /></PersonLink>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[14px] font-semibold">{message.sender.name}</span>
+          <PersonLink id={message.sender.id} className="text-[14px] font-semibold hover:underline">{message.sender.name}</PersonLink>
           <time dateTime={message.createdAt} className="text-xs text-muted">{time(message.createdAt)}</time>
           {message.pinned && <span className="inline-flex items-center gap-1 text-xs text-muted"><Pin className="size-3" />Pinned</span>}
         </p>

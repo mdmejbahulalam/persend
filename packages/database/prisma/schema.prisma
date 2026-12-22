@@ -687,6 +687,7 @@ model Channel {
   description String?
   topic String?
   icon String?
+  color String?
   departmentId String? @db.Uuid @map("department_id")
   department Department? @relation("Channel_departmentId", fields: [organizationId, departmentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
   teamId String? @db.Uuid @map("team_id")

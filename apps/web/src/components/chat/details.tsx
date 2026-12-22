@@ -7,6 +7,8 @@ import { useState } from "react";
 import { api, errorMessage } from "../../lib/api";
 import { useAction } from "../../lib/queries";
 import { useWorkspace } from "../workspace";
+import { PersonLink } from "../person-link";
+import { Appearance } from "./appearance";
 import { PeoplePicker } from "./dialogs";
 import { PersonAvatar, time } from "./message";
 import { RichText } from "./rich-text";
@@ -69,6 +71,8 @@ export function DetailsPanel({ conversation }: { conversation: ConversationDetai
         </form>
       )}
 
+      {(channel ? conversation.canManage : conversation.type === "GROUP") && <Appearance conversation={conversation} />}
+
       <NotifyPreference base={base} />
 
       <section>
@@ -77,7 +81,7 @@ export function DetailsPanel({ conversation }: { conversation: ConversationDetai
         {pins.data?.length === 0 && <p className="text-muted">Nothing pinned.</p>}
         {pins.data?.map((m) => (
           <div key={m.id} className="mb-2 rounded-lg border border-border p-2">
-            <p className="text-xs text-muted">{m.sender.name} · {time(m.createdAt)}</p>
+            <p className="text-xs text-muted"><PersonLink id={m.sender.id}>{m.sender.name}</PersonLink> · {time(m.createdAt)}</p>
             {m.content && <RichText node={m.content} />}
           </div>
         ))}
@@ -91,8 +95,8 @@ export function DetailsPanel({ conversation }: { conversation: ConversationDetai
         <ul>
           {conversation.participants.map((p) => (
             <li key={p.id} className="group flex items-center gap-2 py-1">
-              <PersonAvatar person={p} showPresence className="size-7" />
-              <span className="min-w-0 flex-1 truncate">{p.name}{p.id === self && " (you)"}</span>
+              <PersonLink id={p.id} decorative><PersonAvatar person={p} showPresence className="size-7" /></PersonLink>
+              <span className="min-w-0 flex-1 truncate"><PersonLink id={p.id}>{p.name}</PersonLink>{p.id === self && " (you)"}</span>
               {p.role === "MANAGER" && <span className="text-xs text-muted">Manager</span>}
               {!fixed && conversation.canManage && p.id !== self && (
                 <Button variant="ghost" size="sm" aria-label={`Remove ${p.name}`} onClick={() => remove.mutate(p.id)}>Remove</Button>

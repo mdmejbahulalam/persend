@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../../../../../components/person-link";
 import { useQuery } from "@tanstack/react-query";
 import type { AnnouncementResponse, TeamResponse } from "@persend/shared";
 import { Alert, Button, Dialog, EmptyState, Input, Loading, Select, Textarea } from "@persend/ui";
@@ -64,7 +65,7 @@ export default function Announcements() {
           <article key={a.id} aria-label={a.title} className="rounded-xl border border-border bg-surface p-4">
             <h2 className="text-[16px] font-semibold">{a.title}</h2>
             <p className="mb-2 text-xs text-muted">
-              {a.author.name} · {a.target} · {a.status === "SCHEDULED" ? `scheduled for ${new Date(a.publishAt!).toLocaleString()}` : a.status === "EXPIRED" ? "expired" : new Date(a.publishedAt!).toLocaleString()}
+              <PersonLink id={a.author.id}>{a.author.name}</PersonLink> · {a.target} · {a.status === "SCHEDULED" ? `scheduled for ${new Date(a.publishAt!).toLocaleString()}` : a.status === "EXPIRED" ? "expired" : new Date(a.publishedAt!).toLocaleString()}
               {a.pinned && " · pinned"}
             </p>
             <div className="text-[15px]"><RichText node={a.content} /></div>

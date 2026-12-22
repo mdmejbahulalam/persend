@@ -57,7 +57,7 @@ function WorkspaceSwitcher({ me, org }: { me: MeResponse; org: OrganizationRespo
   );
 }
 
-function UserMenu({ me, slug }: { me: MeResponse; slug: string }) {
+function UserMenu({ me, slug, memberId }: { me: MeResponse; slug: string; memberId: string }) {
   const router = useRouter();
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -88,6 +88,7 @@ function UserMenu({ me, slug }: { me: MeResponse; slug: string }) {
         <MenuItem onSelect={() => { setText(user.customText ?? ""); setEditing(true); }}>Set a status message…</MenuItem>
         <MenuItem onSelect={() => setStatus.mutate({ status: null, customText: null })}>Clear status</MenuItem>
         <MenuSeparator />
+        <MenuItem asChild><Link href={`/w/${slug}/people/${memberId}`}>View profile</Link></MenuItem>
         <MenuItem asChild><Link href={`/w/${slug}/account`}>Account settings</Link></MenuItem>
         {user.isPlatformAdmin && <MenuItem asChild><Link href="/admin">Platform administration</Link></MenuItem>}
         <MenuItem onSelect={async () => { await api("/auth/logout", { method: "POST" }); client.clear(); router.replace("/login"); }}>Sign out</MenuItem>
@@ -152,13 +153,13 @@ function Sidebar() {
           </>
         )}
       </nav>
-      <UserMenu me={me} slug={org.slug} />
+      <UserMenu me={me} slug={org.slug} memberId={org.membership.memberId} />
     </div>
   );
 }
 
 /** Page frame: title bar, scrolling content and an optional contextual panel. */
-export function Page({ title, icon, flush, actions, panel, children }: { title: string; icon?: ReactNode; flush?: boolean; actions?: ReactNode; panel?: { title: string; onClose: () => void; content: ReactNode }; children: ReactNode }) {
+export function Page({ title, icon, flush, actions, panel, children }: { title: ReactNode; icon?: ReactNode; flush?: boolean; actions?: ReactNode; panel?: { title: string; onClose: () => void; content: ReactNode }; children: ReactNode }) {
   const open = useShell((s) => s.setDrawer);
   return (
     <div className="flex min-w-0 flex-1">

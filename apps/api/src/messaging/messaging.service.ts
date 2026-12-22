@@ -1,7 +1,7 @@
 // Who may see and change a conversation, and how rows become responses. Every messaging route goes through here.
 import { Inject, Injectable } from "@nestjs/common";
 import type { Database, Prisma, TenantTransaction } from "@persend/database";
-import { type ConversationResponse, type MessageResponse, plainText, type RichNode } from "@persend/shared";
+import { type ConversationResponse, type MessageResponse, plainText, type RichNode, type ChannelColor } from "@persend/shared";
 import { fail, type Membership } from "../common/http.js";
 import { DATABASE } from "../tokens.js";
 import { DEFAULT_CHANNEL } from "./channels.js";
@@ -126,7 +126,9 @@ export class MessagingService {
         channel: row.channel && {
           type: row.channel.type, description: row.channel.description, topic: row.channel.topic,
           isDefault: row.channel.name === DEFAULT_CHANNEL, archived: row.channel.archivedAt !== null,
+          color: row.channel.color as ChannelColor | null,
         },
+        picture: row.avatarKey ? row.avatarKey.slice(row.avatarKey.lastIndexOf("/") + 1) : null,
         people,
         joined: Boolean(mine),
         memberCount: row._count.conversationMembers,

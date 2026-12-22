@@ -823,15 +823,45 @@
         },
         "archived": {
          "type": "boolean"
+        },
+        "color": {
+         "anyOf": [
+          {
+           "type": "string",
+           "enum": [
+            "blue",
+            "green",
+            "orange",
+            "pink",
+            "red",
+            "teal",
+            "violet"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
         }
        },
        "required": [
         "archived",
+        "color",
         "description",
         "isDefault",
         "topic",
         "type"
        ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "picture": {
+     "anyOf": [
+      {
+       "type": "string"
       },
       {
        "type": "null"
@@ -892,6 +922,7 @@
     "mentionCount",
     "name",
     "people",
+    "picture",
     "type",
     "unreadCount"
    ]

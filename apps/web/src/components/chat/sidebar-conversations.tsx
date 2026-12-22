@@ -1,18 +1,14 @@
 "use client";
 import type { ConversationResponse } from "@persend/shared";
-import { Hash, KanbanSquare, Lock, Megaphone, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useConversations } from "../../lib/messaging";
 import { useShell, useWorkspace } from "../workspace";
+import { ConversationIcon } from "./conversation-icon";
 import { NewChannelDialog, NewMessageDialog } from "./dialogs";
 import { PersonAvatar } from "./message";
-
-export function ChannelIcon({ type, className = "size-4" }: { type: string; className?: string }) {
-  const Icon = type === "PRIVATE" || type === "RESTRICTED" ? Lock : type === "ANNOUNCEMENT" ? Megaphone : type === "PROJECT" ? KanbanSquare : Hash;
-  return <Icon className={`shrink-0 ${className}`} aria-hidden="true" />;
-}
 
 export function SidebarConversations() {
   const { org, can } = useWorkspace();
@@ -34,9 +30,9 @@ export function SidebarConversations() {
       <li key={c.id}>
         <Link href={href} onClick={() => close(false)} aria-current={active ? "page" : undefined}
           className={`flex items-center gap-2 rounded-md px-2 py-1 text-[14px] ${active ? "bg-primary/12 font-medium text-primary" : c.unreadCount ? "font-semibold hover:bg-surface" : "text-muted hover:bg-surface hover:text-text"}`}>
-          {c.channel ? <ChannelIcon type={c.channel.type} /> : c.people[0] && c.type === "DIRECT"
+          {c.type === "DIRECT" && c.people[0]
             ? <PersonAvatar person={c.people[0]} showPresence className="size-5 text-[9px]" />
-            : <span className="flex size-5 items-center justify-center rounded bg-border text-[10px]">{c.memberCount}</span>}
+            : <ConversationIcon conversation={c} className={c.channel && !c.picture ? "size-4" : "size-5"} />}
           <span className="min-w-0 flex-1 truncate">{c.name}</span>
           {badge > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary" aria-label={`${badge} unread`}>{badge > 99 ? "99+" : badge}</span>}
         </Link>

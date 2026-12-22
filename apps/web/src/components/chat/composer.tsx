@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../../lib/api";
 import { useEnterToSend } from "../../lib/messaging";
 import { useWorkspace } from "../workspace";
+import { fileUrl } from "./attachments";
 
 type Suggestion = SuggestionProps<PersonRef, { id: string; label: string }>;
 
@@ -29,6 +30,8 @@ export function Composer({ label, people, initial, onSubmit, onCancel, onTyping,
   const [highlight, setHighlight] = useState(0);
   // The editor is created once, so its handlers read the latest props from here.
   const latest = useRef({ people, enter, suggestion, highlight, onSubmit, onCancel, onTyping, onEditLast });
+  // Set below, once uploading is defined; pasting and dropping go through it.
+  const takeFiles = useRef<(list?: FileList) => boolean>(() => false);
   latest.current = { people, enter, suggestion, highlight, onSubmit, onCancel, onTyping, onEditLast };
   const lastTyping = useRef(0);
   const { org, can } = useWorkspace();
@@ -41,7 +44,7 @@ export function Composer({ label, people, initial, onSubmit, onCancel, onTyping,
   // Editing changes the text only, so attaching is offered for new messages.
   const canAttach = !onCancel && can("file.upload");
 
-  async function upload(list: FileList) {
+  async function upload(list: FileList | File[]) {
     setUploadError("");
     setUploading(true);
     try {
@@ -58,6 +61,12 @@ export function Composer({ label, people, initial, onSubmit, onCancel, onTyping,
       setUploading(false);
     }
   }
+
+  takeFiles.current = (list) => {
+    if (!canAttach || !list?.length) return false;
+    void upload(list);
+    return true;
+  };
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -89,6 +98,13 @@ export function Composer({ label, people, initial, onSubmit, onCancel, onTyping,
     ],
     editorProps: {
       attributes: { role: "textbox", "aria-label": label, "aria-multiline": "true", class: "max-h-40 min-h-6 overflow-y-auto" },
+      // A copied or dragged picture or file is attached instead of typed. Text pastes as usual.
+      handlePaste: (_view, event) => {
+        const data = event.clipboardData;
+        // Office programs copy text together with a picture of it; the text is what was meant.
+        return data?.getData("text/plain") ? false : takeFiles.current(data?.files);
+      },
+      handleDrop: (_view, event) => takeFiles.current(event.dataTransfer?.files),
       handleKeyDown: (view, event) => {
         const { suggestion: open, onCancel: cancel, onEditLast: editLast, enter: enterSends } = latest.current;
         if (open?.items.length) return false;
@@ -147,7 +163,9 @@ export function Composer({ label, people, initial, onSubmit, onCancel, onTyping,
       {(files.length > 0 || uploading) && (
         <ul aria-label="Attachments" className="flex flex-wrap gap-1 px-3 pt-1">
           {files.map((f) => (
-            <li key={f.id} className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs">
+            <li key={f.id} className="message-in flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private, permission-checked file */}
+              {f.isImage && <img src={fileUrl(org.id, f.id)} alt="" className="size-12 rounded object-cover" />}
               {f.name}
               <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x.id !== f.id))}><X className="size-3" /></button>
             </li>

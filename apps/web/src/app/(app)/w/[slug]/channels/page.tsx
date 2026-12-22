@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ConversationResponse } from "@persend/shared";
 import { Alert, Button, EmptyState, Loading } from "@persend/ui";
 import { useRouter } from "next/navigation";
-import { ChannelIcon } from "../../../../../components/chat/sidebar-conversations";
+import { ConversationIcon } from "../../../../../components/chat/conversation-icon";
 import { Page, useWorkspace } from "../../../../../components/workspace";
 import { api, errorMessage } from "../../../../../lib/api";
 import { useAction } from "../../../../../lib/queries";
@@ -27,7 +27,7 @@ export default function Channels() {
         <ul className="divide-y divide-border rounded-xl border border-border bg-surface empty:hidden">
           {channels.data?.sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
             <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-              <ChannelIcon type={c.channel!.type} />
+              <ConversationIcon conversation={c} className={c.picture ? "size-6" : "size-4"} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-medium">{c.name}</span>
                 <span className="block truncate text-xs text-muted">

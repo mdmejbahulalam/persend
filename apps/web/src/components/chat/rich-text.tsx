@@ -1,5 +1,6 @@
 import { type RichNode, SAFE_LINK } from "@persend/shared";
 import type { ReactNode } from "react";
+import { PersonLink } from "../person-link";
 
 /** Renders a stored document as elements. Nothing is ever interpreted as HTML. */
 export function RichText({ node }: { node: RichNode }): ReactNode {
@@ -13,7 +14,7 @@ export function RichText({ node }: { node: RichNode }): ReactNode {
     case "blockquote": return <blockquote>{children}</blockquote>;
     case "codeBlock": return <pre><code>{children}</code></pre>;
     case "hardBreak": return <br />;
-    case "mention": return <span className="mention">@{String(node.attrs?.label)}</span>;
+    case "mention": return <PersonLink id={String(node.attrs?.id)} className="mention">@{String(node.attrs?.label)}</PersonLink>;
     case "text":
       return (node.marks ?? []).reduce<ReactNode>((inner, mark) => {
         if (mark.type === "bold") return <strong>{inner}</strong>;

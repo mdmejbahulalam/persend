@@ -1,12 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Put, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
 import { ApiTags } from "@nestjs/swagger";
 import type { Database, TenantTransaction } from "@persend/database";
 import { addMembersInput, createChannelInput, directInput, updateConversationInput, type ConversationDetail } from "@persend/shared";
 import type { z } from "zod";
 import { OrganizationGuard } from "../common/guards.js";
-import { Auth, audit, type AuthContext, fail, Member, type Membership, Zod } from "../common/http.js";
+import { Auth, audit, type AuthContext, fail, Member, type Membership, sendImage, storeImage, Zod } from "../common/http.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
-import { DATABASE } from "../tokens.js";
+import { uploadLimits } from "../identity/me.controller.js";
+import type { Storage } from "../providers/storage.js";
+import { DATABASE, STORAGE } from "../tokens.js";
 import { NotificationsService } from "../workplace/notifications.service.js";
 import { DEFAULT_CHANNEL } from "./channels.js";
 import { MessagingService, person, personSelect } from "./messaging.service.js";
@@ -25,6 +29,7 @@ export class ConversationsController {
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
     @Inject(MeetingsService) private readonly meetings: MeetingsService,
+    @Inject(STORAGE) private readonly storage: Storage,
   ) {}
 
   private tenant<T>(member: Membership, work: (tx: TenantTransaction) => Promise<T>) {
@@ -124,16 +129,55 @@ export class ConversationsController {
         return;
       }
       if (!this.messaging.rights(member, row).canManage) forbidden();
-      const { name, topic, description, archived } = body;
+      const { name, topic, description, archived, color } = body;
       const renaming = name !== undefined && name !== row.channel.name;
       if (row.channel.name === DEFAULT_CHANNEL && (renaming || archived)) fail(409, "DEFAULT_CHANNEL", "#general can't be renamed or archived");
       if (renaming && (await tx.channel.findFirst({ where: { name, deletedAt: null } }))) fail(409, "NAME_TAKEN", "A channel with that name already exists");
       await tx.channel.update({
         where: { id: row.channel.id },
-        data: { name, topic, description, ...(archived !== undefined && { archivedAt: archived ? new Date() : null }) },
+        data: { name, topic, description, color, ...(archived !== undefined && { archivedAt: archived ? new Date() : null }) },
       });
       await audit(tx, { organizationId, actorUserId: auth.userId, action: "channel.updated", targetType: "conversation", targetId: id });
     });
+    this.realtime.toConversation(organizationId, id, "conversation:changed", { conversationId: id });
+  }
+
+  @Put("conversations/:conversationId/picture") @HttpCode(204) @UseInterceptors(FileInterceptor("file", uploadLimits))
+  async setPicture(@Auth() auth: AuthContext, @Member() member: Membership, @Param("conversationId", ParseUUIDPipe) id: string,
+    @UploadedFile() file?: Express.Multer.File) {
+    // Checked before anything is written to storage, then again where it is recorded.
+    await this.tenant(member, (tx) => this.editable(tx, member, id));
+    const key = await storeImage(this.storage, `org/${member.organizationId}/conversations/${id}`, file);
+    await this.replacePicture(auth, member, id, key);
+  }
+
+  @Delete("conversations/:conversationId/picture") @HttpCode(204)
+  removePicture(@Auth() auth: AuthContext, @Member() member: Membership, @Param("conversationId", ParseUUIDPipe) id: string) {
+    return this.replacePicture(auth, member, id, null);
+  }
+
+  @Get("conversations/:conversationId/picture")
+  async picture(@Member() member: Membership, @Param("conversationId", ParseUUIDPipe) id: string, @Res() res: Response) {
+    const row = await this.tenant(member, (tx) => this.messaging.access(tx, member, id, { joinable: true }));
+    await sendImage(this.storage, row.avatarKey, res);
+  }
+
+  /** A channel's picture belongs to its managers, a group's to its people. Direct conversations show the person. */
+  private async editable(tx: TenantTransaction, member: Membership, id: string) {
+    const row = await this.messaging.access(tx, member, id);
+    if (row.channel ? !this.messaging.rights(member, row).canManage : row.type !== "GROUP") forbidden();
+    return row;
+  }
+
+  private async replacePicture(auth: AuthContext, member: Membership, id: string, avatarKey: string | null) {
+    const organizationId = member.organizationId;
+    const old = await this.tenant(member, async (tx) => {
+      const row = await this.editable(tx, member, id);
+      await tx.conversation.update({ where: { id }, data: { avatarKey } });
+      await audit(tx, { organizationId, actorUserId: auth.userId, action: "channel.updated", targetType: "conversation", targetId: id });
+      return row.avatarKey;
+    });
+    if (old) await this.storage.delete(old);
     this.realtime.toConversation(organizationId, id, "conversation:changed", { conversationId: id });
   }
 

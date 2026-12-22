@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../../../../../components/person-link";
 import { useQuery } from "@tanstack/react-query";
 import type { SearchResponse } from "@persend/shared";
 import { Alert, Button, EmptyState, Input, Loading } from "@persend/ui";
@@ -50,7 +51,7 @@ export default function Search() {
               {data.messages.map((m) => (
                 <li key={m.id} className="px-4 py-2">
                   <Link href={`${base}/c/${m.conversationId}`} className="text-xs font-medium text-secondary">{m.conversationName}</Link>
-                  <p className="text-xs text-muted">{m.sender.name} · {new Date(m.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted"><PersonLink id={m.sender.id}>{m.sender.name}</PersonLink> · {new Date(m.createdAt).toLocaleString()}</p>
                   <div className="text-[14px]">{m.content && <RichText node={m.content} />}</div>
                 </li>
               ))}
@@ -58,7 +59,7 @@ export default function Search() {
             <Group title="People" count={data.people.length}>
               {data.people.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-2 px-4 py-2 text-[14px]">
-                  <span className="min-w-0 truncate">{p.name} <span className="text-xs text-muted">{p.jobTitle ?? p.email}</span></span>
+                  <span className="min-w-0 truncate"><PersonLink id={p.id}>{p.name}</PersonLink> <span className="text-xs text-muted">{p.jobTitle ?? p.email}</span></span>
                   {p.id !== org.membership.memberId && <Button variant="secondary" size="sm" aria-label={`Message ${p.name}`} onClick={() => start.mutate([p.id])}>Message</Button>}
                 </li>
               ))}

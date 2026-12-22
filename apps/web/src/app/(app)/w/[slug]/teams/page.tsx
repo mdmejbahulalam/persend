@@ -1,4 +1,5 @@
 "use client";
+import { PersonLink } from "../../../../../components/person-link";
 import { useQuery } from "@tanstack/react-query";
 import type { TeamResponse } from "@persend/shared";
 import { Alert, Button, Dialog, EmptyState, Input, Loading, Select } from "@persend/ui";
@@ -42,9 +43,9 @@ export default function Teams() {
         {teams.data?.map((team) => (
           <article key={team.id} aria-label={team.name} className="rounded-xl border border-border bg-surface p-4">
             <h2 className="text-[15px] font-semibold">{team.name}</h2>
-            <p className="text-xs text-muted">{[team.department?.name, team.lead && `Lead: ${team.lead.name}`, team.description].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-muted">{team.department?.name}{team.lead && <>{team.department && " · "}Lead: <PersonLink id={team.lead.id}>{team.lead.name}</PersonLink></>}{team.description && `${team.department || team.lead ? " · " : ""}${team.description}`}</p>
             <ul className="mt-2 flex flex-wrap gap-3">
-              {team.members.map((m) => <li key={m.id} className="flex items-center gap-1.5 text-[13px]"><PersonAvatar person={m} showPresence className="size-6" />{m.name}</li>)}
+              {team.members.map((m) => <li key={m.id} className="flex items-center gap-1.5 text-[13px]"><PersonLink id={m.id} className="flex items-center gap-1.5 hover:underline"><PersonAvatar person={m} showPresence className="size-6" />{m.name}</PersonLink></li>)}
               {team.members.length === 0 && <li className="text-[13px] text-muted">No members.</li>}
             </ul>
             {team.canManage && (
