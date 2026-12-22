@@ -1,0 +1,9 @@
+export const ENV = Symbol("ENV");
+export const DATABASE = Symbol("DATABASE");
+export const REDIS = Symbol("REDIS");
+export const MAILER = Symbol("MAILER");
+export const MEETINGS = Symbol("MEETINGS");
+export const PAYMENTS = Symbol("PAYMENTS");
+export const DNS = Symbol("DNS");
+export const PUSH = Symbol("PUSH");
+export const STORAGE = Symbol("STORAGE");

@@ -1,0 +1,3699 @@
+{
+ "version": "1",
+ "transport": "Socket.IO, WebSocket only. Native apps pass { auth: { token: accessToken } }.",
+ "envelope": {
+  "id": "uuid",
+  "organizationId": "uuid",
+  "at": "date-time",
+  "data": "per event"
+ },
+ "client": {
+  "workspace:join": {
+   "type": "object",
+   "properties": {
+    "organizationId": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    }
+   },
+   "required": [
+    "organizationId"
+   ],
+   "additionalProperties": false
+  },
+  "typing:start": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    }
+   },
+   "required": [
+    "conversationId"
+   ],
+   "additionalProperties": false
+  },
+  "typing:stop": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    }
+   },
+   "required": [
+    "conversationId"
+   ],
+   "additionalProperties": false
+  },
+  "presence:heartbeat": {
+   "type": "object",
+   "properties": {
+    "idle": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "idle"
+   ],
+   "additionalProperties": false
+  },
+  "delivery:ack": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "conversationId",
+    "seq"
+   ],
+   "additionalProperties": false
+  },
+  "read:mark": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "conversationId",
+    "seq"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "server": {
+  "conversation:changed": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "conversationId"
+   ]
+  },
+  "delivery:updated": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string"
+    },
+    "memberId": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "conversationId",
+    "memberId",
+    "seq"
+   ]
+  },
+  "meeting:changed": {
+   "type": "object",
+   "properties": {
+    "meetingId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "meetingId"
+   ]
+  },
+  "message:created": {
+   "$ref": "#/components/schemas/MessageResponse"
+  },
+  "message:updated": {
+   "$ref": "#/components/schemas/MessageResponse"
+  },
+  "notification:created": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string"
+    },
+    "push": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "push",
+    "type"
+   ]
+  },
+  "presence:changed": {
+   "type": "object",
+   "properties": {
+    "memberId": {
+     "type": "string"
+    },
+    "presence": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "AVAILABLE",
+        "AWAY",
+        "BUSY",
+        "DND"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "memberId",
+    "presence"
+   ]
+  },
+  "project:changed": {
+   "type": "object",
+   "properties": {
+    "projectId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "projectId"
+   ]
+  },
+  "read:updated": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string"
+    },
+    "memberId": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "conversationId",
+    "memberId",
+    "seq"
+   ]
+  },
+  "typing:changed": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string"
+    },
+    "memberId": {
+     "type": "string"
+    },
+    "typing": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "conversationId",
+    "memberId",
+    "typing"
+   ]
+  }
+ },
+ "schemas": {
+  "AdminPlan": {
+   "type": "object",
+   "properties": {
+    "stripePriceMonthlyId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "stripePriceYearlyId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "isPublic": {
+     "type": "boolean"
+    },
+    "key": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "priceMonthlyCents": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "priceYearlyCents": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "currency": {
+     "type": "string"
+    },
+    "trialDays": {
+     "type": "number"
+    },
+    "limits": {
+     "type": "object",
+     "properties": {
+      "members": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "storageGb": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "projects": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "members",
+      "projects",
+      "storageGb"
+     ]
+    },
+    "features": {
+     "type": "object",
+     "properties": {
+      "meetings": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "meetings"
+     ]
+    }
+   },
+   "required": [
+    "currency",
+    "features",
+    "isPublic",
+    "key",
+    "limits",
+    "name",
+    "priceMonthlyCents",
+    "priceYearlyCents",
+    "stripePriceMonthlyId",
+    "stripePriceYearlyId",
+    "trialDays"
+   ]
+  },
+  "AnnouncementResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "content": {
+     "$ref": "#/components/schemas/RichNode"
+    },
+    "author": {
+     "$ref": "#/components/schemas/PersonRef"
+    },
+    "target": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "DRAFT",
+      "EXPIRED",
+      "PUBLISHED",
+      "SCHEDULED"
+     ]
+    },
+    "publishAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "publishedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "expiresAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "pinned": {
+     "type": "boolean"
+    },
+    "requiresAck": {
+     "type": "boolean"
+    },
+    "acknowledged": {
+     "type": "boolean"
+    },
+    "acknowledgedBy": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/components/schemas/PersonRef"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "canManage": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "acknowledged",
+    "acknowledgedBy",
+    "author",
+    "canManage",
+    "content",
+    "expiresAt",
+    "id",
+    "pinned",
+    "publishAt",
+    "publishedAt",
+    "requiresAck",
+    "status",
+    "target",
+    "title"
+   ]
+  },
+  "ApiKeyResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "prefix": {
+     "type": "string"
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "lastUsedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "createdAt",
+    "id",
+    "lastUsedAt",
+    "name",
+    "prefix"
+   ]
+  },
+  "AttachmentResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "sizeBytes": {
+     "type": "number"
+    },
+    "isImage": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "isImage",
+    "name",
+    "sizeBytes"
+   ]
+  },
+  "BillingResponse": {
+   "type": "object",
+   "properties": {
+    "plan": {
+     "$ref": "#/components/schemas/PublicPlan"
+    },
+    "subscription": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "planName": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "interval": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "currentPeriodEnd": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "trialEndsAt": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "cancelAtPeriodEnd": {
+         "type": "boolean"
+        },
+        "managedByProvider": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "cancelAtPeriodEnd",
+        "currentPeriodEnd",
+        "interval",
+        "managedByProvider",
+        "planName",
+        "status",
+        "trialEndsAt"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "usage": {
+     "type": "object",
+     "properties": {
+      "members": {
+       "type": "number"
+      },
+      "storageBytes": {
+       "type": "number"
+      },
+      "projects": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "members",
+      "projects",
+      "storageBytes"
+     ]
+    },
+    "paymentsAvailable": {
+     "type": "boolean"
+    },
+    "plans": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "priceMonthlyCents": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "priceYearlyCents": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "currency": {
+        "type": "string"
+       },
+       "trialDays": {
+        "type": "number"
+       },
+       "limits": {
+        "type": "object",
+        "properties": {
+         "members": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "storageGb": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "projects": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "members",
+         "projects",
+         "storageGb"
+        ]
+       },
+       "features": {
+        "type": "object",
+        "properties": {
+         "meetings": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "meetings"
+        ]
+       },
+       "purchasable": {
+        "type": "object",
+        "properties": {
+         "month": {
+          "type": "boolean"
+         },
+         "year": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "month",
+         "year"
+        ]
+       }
+      },
+      "required": [
+       "currency",
+       "features",
+       "key",
+       "limits",
+       "name",
+       "priceMonthlyCents",
+       "priceYearlyCents",
+       "purchasable",
+       "trialDays"
+      ]
+     }
+    },
+    "invoices": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/InvoiceResponse"
+     }
+    }
+   },
+   "required": [
+    "invoices",
+    "paymentsAvailable",
+    "plan",
+    "plans",
+    "subscription",
+    "usage"
+   ]
+  },
+  "ConversationResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "CHANNEL",
+      "DIRECT",
+      "GROUP"
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "channel": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "enum": [
+          "ANNOUNCEMENT",
+          "DEPARTMENT",
+          "PRIVATE",
+          "PROJECT",
+          "PUBLIC",
+          "RESTRICTED"
+         ]
+        },
+        "description": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "topic": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "isDefault": {
+         "type": "boolean"
+        },
+        "archived": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "archived",
+        "description",
+        "isDefault",
+        "topic",
+        "type"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "people": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/PersonRef"
+     }
+    },
+    "joined": {
+     "type": "boolean"
+    },
+    "memberCount": {
+     "type": "number"
+    },
+    "canPost": {
+     "type": "boolean"
+    },
+    "canManage": {
+     "type": "boolean"
+    },
+    "unreadCount": {
+     "type": "number"
+    },
+    "mentionCount": {
+     "type": "number"
+    },
+    "lastSeq": {
+     "type": "number"
+    },
+    "lastReadSeq": {
+     "type": "number"
+    },
+    "lastMessageAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "canManage",
+    "canPost",
+    "channel",
+    "id",
+    "joined",
+    "lastMessageAt",
+    "lastReadSeq",
+    "lastSeq",
+    "memberCount",
+    "mentionCount",
+    "name",
+    "people",
+    "type",
+    "unreadCount"
+   ]
+  },
+  "DepartmentResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "memberCount": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "description",
+    "id",
+    "memberCount",
+    "name"
+   ]
+  },
+  "Error": {
+   "type": "object",
+   "required": [
+    "error"
+   ],
+   "properties": {
+    "error": {
+     "type": "object",
+     "required": [
+      "code",
+      "message"
+     ],
+     "properties": {
+      "code": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "details": {}
+     }
+    }
+   }
+  },
+  "FileResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "mimeType": {
+     "type": "string"
+    },
+    "sizeBytes": {
+     "type": "number"
+    },
+    "isImage": {
+     "type": "boolean"
+    },
+    "uploader": {
+     "$ref": "#/components/schemas/PersonRef"
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "canDelete": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "canDelete",
+    "createdAt",
+    "id",
+    "isImage",
+    "mimeType",
+    "name",
+    "sizeBytes",
+    "uploader"
+   ]
+  },
+  "InvitationResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string"
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "createdAt",
+    "email",
+    "expiresAt",
+    "id",
+    "role"
+   ]
+  },
+  "InvoiceResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "number": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "status": {
+     "type": "string"
+    },
+    "amountDueCents": {
+     "type": "number"
+    },
+    "amountPaidCents": {
+     "type": "number"
+    },
+    "currency": {
+     "type": "string"
+    },
+    "hostedUrl": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "issuedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "amountDueCents",
+    "amountPaidCents",
+    "currency",
+    "hostedUrl",
+    "id",
+    "issuedAt",
+    "number",
+    "status"
+   ]
+  },
+  "LabelResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "color": {
+     "type": "string",
+     "enum": [
+      "amber",
+      "blue",
+      "cyan",
+      "green",
+      "indigo",
+      "red"
+     ]
+    }
+   },
+   "required": [
+    "color",
+    "id",
+    "name"
+   ]
+  },
+  "LoginEventResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "success": {
+     "type": "boolean"
+    },
+    "ipAddress": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "userAgent": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "createdAt",
+    "id",
+    "ipAddress",
+    "success",
+    "userAgent"
+   ]
+  },
+  "MeetingList": {
+   "type": "object",
+   "properties": {
+    "available": {
+     "type": "boolean"
+    },
+    "data": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/MeetingResponse"
+     }
+    }
+   },
+   "required": [
+    "available",
+    "data"
+   ]
+  },
+  "MeetingResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "CANCELLED",
+      "ENDED",
+      "LIVE",
+      "SCHEDULED"
+     ]
+    },
+    "host": {
+     "$ref": "#/components/schemas/PersonRef"
+    },
+    "conversationId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "scheduledStart": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "scheduledEnd": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "startedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "endedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "participants": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hasAvatar": {
+        "type": "boolean"
+       },
+       "joined": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "hasAvatar",
+       "id",
+       "joined",
+       "name"
+      ]
+     }
+    },
+    "isHost": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "conversationId",
+    "endedAt",
+    "host",
+    "id",
+    "isHost",
+    "participants",
+    "scheduledEnd",
+    "scheduledStart",
+    "startedAt",
+    "status",
+    "title"
+   ]
+  },
+  "MeetingTicket": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "token": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token",
+    "url"
+   ]
+  },
+  "MemberResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "userId": {
+     "type": "string"
+    },
+    "fullName": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "ACTIVE",
+      "REMOVED",
+      "SUSPENDED"
+     ]
+    },
+    "jobTitle": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "employeeId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "workLocation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "hasAvatar": {
+     "type": "boolean"
+    },
+    "phone": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "timeZone": {
+     "type": "string"
+    },
+    "about": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "presence": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "AVAILABLE",
+        "AWAY",
+        "BUSY",
+        "DND"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "customText": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "department": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "roles": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "key": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "key",
+       "name"
+      ]
+     }
+    },
+    "joinedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "about",
+    "customText",
+    "department",
+    "email",
+    "employeeId",
+    "fullName",
+    "hasAvatar",
+    "id",
+    "jobTitle",
+    "joinedAt",
+    "phone",
+    "presence",
+    "roles",
+    "status",
+    "timeZone",
+    "userId",
+    "workLocation"
+   ]
+  },
+  "MeResponse": {
+   "type": "object",
+   "properties": {
+    "user": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "email": {
+       "type": "string"
+      },
+      "emailVerified": {
+       "type": "boolean"
+      },
+      "isPlatformAdmin": {
+       "type": "boolean"
+      },
+      "twoFactorEnabled": {
+       "type": "boolean"
+      },
+      "fullName": {
+       "type": "string"
+      },
+      "phone": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "timeZone": {
+       "type": "string"
+      },
+      "locale": {
+       "type": "string"
+      },
+      "about": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "hasAvatar": {
+       "type": "boolean"
+      },
+      "updatedAt": {
+       "type": "string"
+      },
+      "status": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "AVAILABLE",
+          "AWAY",
+          "BUSY",
+          "DND"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "customText": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "about",
+      "customText",
+      "email",
+      "emailVerified",
+      "fullName",
+      "hasAvatar",
+      "id",
+      "isPlatformAdmin",
+      "locale",
+      "phone",
+      "status",
+      "timeZone",
+      "twoFactorEnabled",
+      "updatedAt"
+     ]
+    },
+    "organizations": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "slug": {
+        "type": "string"
+       },
+       "hasLogo": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "hasLogo",
+       "id",
+       "name",
+       "slug"
+      ]
+     }
+    }
+   },
+   "required": [
+    "organizations",
+    "user"
+   ]
+  },
+  "MessageResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "conversationId": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "number"
+    },
+    "sender": {
+     "$ref": "#/components/schemas/PersonRef"
+    },
+    "clientMessageId": {
+     "type": "string"
+    },
+    "content": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/RichNode"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "threadRootId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "replyCount": {
+     "type": "number"
+    },
+    "lastReplyAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reactions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "emoji": {
+        "type": "string"
+       },
+       "memberIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "emoji",
+       "memberIds"
+      ]
+     }
+    },
+    "pinned": {
+     "type": "boolean"
+    },
+    "attachments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "sizeBytes": {
+        "type": "number"
+       },
+       "isImage": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "isImage",
+       "name",
+       "sizeBytes"
+      ]
+     }
+    },
+    "editedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "deletedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "attachments",
+    "clientMessageId",
+    "content",
+    "conversationId",
+    "createdAt",
+    "deletedAt",
+    "editedAt",
+    "id",
+    "lastReplyAt",
+    "pinned",
+    "reactions",
+    "replyCount",
+    "sender",
+    "seq",
+    "threadRootId"
+   ]
+  },
+  "NotificationPreferenceResponse": {
+   "type": "object",
+   "properties": {
+    "level": {
+     "type": "string",
+     "enum": [
+      "ALL",
+      "MENTIONS",
+      "NONE"
+     ]
+    },
+    "emailEnabled": {
+     "type": "boolean"
+    },
+    "browserEnabled": {
+     "type": "boolean"
+    },
+    "dndStart": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dndEnd": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dndTimeZone": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "browserEnabled",
+    "dndEnd",
+    "dndStart",
+    "dndTimeZone",
+    "emailEnabled",
+    "level"
+   ]
+  },
+  "NotificationResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "actor": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/PersonRef"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "preview": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "link": {
+     "type": "string"
+    },
+    "readAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "actor",
+    "createdAt",
+    "id",
+    "link",
+    "preview",
+    "readAt",
+    "title",
+    "type"
+   ]
+  },
+  "OrganizationResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "sizeRange": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "timeZone": {
+     "type": "string"
+    },
+    "defaultLocale": {
+     "type": "string"
+    },
+    "hasLogo": {
+     "type": "boolean"
+    },
+    "updatedAt": {
+     "type": "string"
+    },
+    "membership": {
+     "type": "object",
+     "properties": {
+      "memberId": {
+       "type": "string"
+      },
+      "permissions": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "analytics.view",
+         "announcement.publish",
+         "audit.view",
+         "billing.manage",
+         "channel.create",
+         "channel.join",
+         "channel.manage",
+         "department.manage",
+         "file.manage",
+         "file.upload",
+         "integration.manage",
+         "meeting.create",
+         "member.invite",
+         "member.remove",
+         "member.update",
+         "member.view",
+         "message.moderate",
+         "message.send",
+         "organization.delete",
+         "organization.export",
+         "organization.update",
+         "project.create",
+         "project.manage",
+         "role.manage",
+         "security.manage",
+         "team.manage"
+        ]
+       }
+      },
+      "roles": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "memberId",
+      "permissions",
+      "roles"
+     ]
+    }
+   },
+   "required": [
+    "defaultLocale",
+    "description",
+    "hasLogo",
+    "id",
+    "membership",
+    "name",
+    "sizeRange",
+    "slug",
+    "timeZone",
+    "updatedAt"
+   ]
+  },
+  "ParticipantResponse": {
+   "type": "object",
+   "properties": {
+    "role": {
+     "type": "string",
+     "enum": [
+      "MANAGER",
+      "MEMBER",
+      "READONLY"
+     ]
+    },
+    "lastReadSeq": {
+     "type": "number"
+    },
+    "lastDeliveredSeq": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "hasAvatar": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "hasAvatar",
+    "id",
+    "lastDeliveredSeq",
+    "lastReadSeq",
+    "name",
+    "role"
+   ]
+  },
+  "PersonRef": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "hasAvatar": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "hasAvatar",
+    "id",
+    "name"
+   ]
+  },
+  "PlatformOrganization": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "slug": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "members": {
+     "type": "number"
+    },
+    "storageBytes": {
+     "type": "number"
+    },
+    "planKey": {
+     "type": "string"
+    },
+    "subscriptionStatus": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "createdAt",
+    "id",
+    "members",
+    "name",
+    "planKey",
+    "slug",
+    "status",
+    "storageBytes",
+    "subscriptionStatus"
+   ]
+  },
+  "PlatformOverview": {
+   "type": "object",
+   "properties": {
+    "organizations": {
+     "type": "object",
+     "properties": {
+      "total": {
+       "type": "number"
+      },
+      "active": {
+       "type": "number"
+      },
+      "suspended": {
+       "type": "number"
+      },
+      "new30Days": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "active",
+      "new30Days",
+      "suspended",
+      "total"
+     ]
+    },
+    "users": {
+     "type": "object",
+     "properties": {
+      "total": {
+       "type": "number"
+      },
+      "active30Days": {
+       "type": "number"
+      },
+      "new30Days": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "active30Days",
+      "new30Days",
+      "total"
+     ]
+    },
+    "mrr": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "currency": {
+        "type": "string"
+       },
+       "cents": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "cents",
+       "currency"
+      ]
+     }
+    },
+    "plans": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "organizations": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "key",
+       "name",
+       "organizations"
+      ]
+     }
+    },
+    "storageBytes": {
+     "type": "number"
+    },
+    "canceled30Days": {
+     "type": "number"
+    },
+    "openTickets": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "canceled30Days",
+    "mrr",
+    "openTickets",
+    "organizations",
+    "plans",
+    "storageBytes",
+    "users"
+   ]
+  },
+  "PlatformSystem": {
+   "type": "object",
+   "properties": {
+    "database": {
+     "type": "boolean"
+    },
+    "redis": {
+     "type": "string",
+     "enum": [
+      "down",
+      "not_configured",
+      "up"
+     ]
+    },
+    "email": {
+     "type": "boolean"
+    },
+    "meetings": {
+     "type": "boolean"
+    },
+    "payments": {
+     "type": "boolean"
+    },
+    "registrationOpen": {
+     "type": "boolean"
+    },
+    "audit": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string"
+       },
+       "actor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "target": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "createdAt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "action",
+       "actor",
+       "createdAt",
+       "id",
+       "target"
+      ]
+     }
+    }
+   },
+   "required": [
+    "audit",
+    "database",
+    "email",
+    "meetings",
+    "payments",
+    "redis",
+    "registrationOpen"
+   ]
+  },
+  "PlatformUser": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "email": {
+     "type": "string"
+    },
+    "fullName": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "verified": {
+     "type": "boolean"
+    },
+    "organizations": {
+     "type": "number"
+    },
+    "isPlatformAdmin": {
+     "type": "boolean"
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "createdAt",
+    "email",
+    "fullName",
+    "id",
+    "isPlatformAdmin",
+    "organizations",
+    "status",
+    "verified"
+   ]
+  },
+  "ProjectResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "priority": {
+     "type": "string",
+     "enum": [
+      "HIGH",
+      "LOW",
+      "MEDIUM",
+      "URGENT"
+     ]
+    },
+    "startDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dueDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "team": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "archived": {
+     "type": "boolean"
+    },
+    "channelId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "members": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hasAvatar": {
+        "type": "boolean"
+       },
+       "isManager": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "hasAvatar",
+       "id",
+       "isManager",
+       "name"
+      ]
+     }
+    },
+    "labels": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/LabelResponse"
+     }
+    },
+    "canManage": {
+     "type": "boolean"
+    },
+    "taskCount": {
+     "type": "number"
+    },
+    "doneCount": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "archived",
+    "canManage",
+    "channelId",
+    "description",
+    "doneCount",
+    "dueDate",
+    "id",
+    "labels",
+    "members",
+    "name",
+    "priority",
+    "startDate",
+    "taskCount",
+    "team"
+   ]
+  },
+  "PublicPlan": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "priceMonthlyCents": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "priceYearlyCents": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "currency": {
+     "type": "string"
+    },
+    "trialDays": {
+     "type": "number"
+    },
+    "limits": {
+     "type": "object",
+     "properties": {
+      "members": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "storageGb": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "projects": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "members",
+      "projects",
+      "storageGb"
+     ]
+    },
+    "features": {
+     "type": "object",
+     "properties": {
+      "meetings": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "meetings"
+     ]
+    }
+   },
+   "required": [
+    "currency",
+    "features",
+    "key",
+    "limits",
+    "name",
+    "priceMonthlyCents",
+    "priceYearlyCents",
+    "trialDays"
+   ]
+  },
+  "PushRegistrationResponse": {
+   "type": "object",
+   "properties": {
+    "pushAvailable": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "pushAvailable"
+   ]
+  },
+  "RichNode": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "attrs": {
+     "type": "object",
+     "additionalProperties": {}
+    },
+    "marks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "type": "string"
+       },
+       "attrs": {
+        "type": "object",
+        "additionalProperties": {}
+       }
+      },
+      "required": [
+       "type"
+      ]
+     }
+    },
+    "content": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/RichNode"
+     }
+    }
+   },
+   "required": [
+    "type"
+   ]
+  },
+  "RoleResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "key": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "isSystem": {
+     "type": "boolean"
+    },
+    "permissions": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "analytics.view",
+       "announcement.publish",
+       "audit.view",
+       "billing.manage",
+       "channel.create",
+       "channel.join",
+       "channel.manage",
+       "department.manage",
+       "file.manage",
+       "file.upload",
+       "integration.manage",
+       "meeting.create",
+       "member.invite",
+       "member.remove",
+       "member.update",
+       "member.view",
+       "message.moderate",
+       "message.send",
+       "organization.delete",
+       "organization.export",
+       "organization.update",
+       "project.create",
+       "project.manage",
+       "role.manage",
+       "security.manage",
+       "team.manage"
+      ]
+     }
+    },
+    "memberCount": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "description",
+    "id",
+    "isSystem",
+    "key",
+    "memberCount",
+    "name",
+    "permissions"
+   ]
+  },
+  "SavedItemResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "FILE",
+      "LINK",
+      "MESSAGE",
+      "NOTE"
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "body": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "message": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/MessageResponse"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "file": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/AttachmentResponse"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "body",
+    "createdAt",
+    "file",
+    "id",
+    "message",
+    "title",
+    "type",
+    "url"
+   ]
+  },
+  "SearchResponse": {
+   "type": "object",
+   "properties": {
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "conversationId": {
+        "type": "string"
+       },
+       "seq": {
+        "type": "number"
+       },
+       "sender": {
+        "$ref": "#/components/schemas/PersonRef"
+       },
+       "clientMessageId": {
+        "type": "string"
+       },
+       "content": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RichNode"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "threadRootId": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "replyCount": {
+        "type": "number"
+       },
+       "lastReplyAt": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "reactions": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "emoji": {
+           "type": "string"
+          },
+          "memberIds": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "emoji",
+          "memberIds"
+         ]
+        }
+       },
+       "pinned": {
+        "type": "boolean"
+       },
+       "attachments": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "sizeBytes": {
+           "type": "number"
+          },
+          "isImage": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "isImage",
+          "name",
+          "sizeBytes"
+         ]
+        }
+       },
+       "editedAt": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "deletedAt": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "createdAt": {
+        "type": "string"
+       },
+       "conversationName": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "attachments",
+       "clientMessageId",
+       "content",
+       "conversationId",
+       "conversationName",
+       "createdAt",
+       "deletedAt",
+       "editedAt",
+       "id",
+       "lastReplyAt",
+       "pinned",
+       "reactions",
+       "replyCount",
+       "sender",
+       "seq",
+       "threadRootId"
+      ]
+     }
+    },
+    "people": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hasAvatar": {
+        "type": "boolean"
+       },
+       "email": {
+        "type": "string"
+       },
+       "jobTitle": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "email",
+       "hasAvatar",
+       "id",
+       "jobTitle",
+       "name"
+      ]
+     }
+    },
+    "channels": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "description": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "joined": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "description",
+       "id",
+       "joined",
+       "name"
+      ]
+     }
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/FileResponse"
+     }
+    },
+    "announcements": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "publishedAt": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "publishedAt",
+       "title"
+      ]
+     }
+    },
+    "tasks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "projectId": {
+        "type": "string"
+       },
+       "projectName": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "projectId",
+       "projectName",
+       "status",
+       "title"
+      ]
+     }
+    }
+   },
+   "required": [
+    "announcements",
+    "channels",
+    "files",
+    "messages",
+    "people",
+    "tasks"
+   ]
+  },
+  "SecurityResponse": {
+   "type": "object",
+   "properties": {
+    "policy": {
+     "type": "object",
+     "properties": {
+      "requireTwoFactor": {
+       "type": "boolean"
+      },
+      "requireSso": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "requireSso",
+      "requireTwoFactor"
+     ]
+    },
+    "sso": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "issuer": {
+         "type": "string"
+        },
+        "clientId": {
+         "type": "string"
+        },
+        "autoJoin": {
+         "type": "boolean"
+        },
+        "hasSecret": {
+         "type": "boolean"
+        },
+        "callbackUrl": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "autoJoin",
+        "callbackUrl",
+        "clientId",
+        "hasSecret",
+        "issuer"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "domains": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "domain": {
+        "type": "string"
+       },
+       "verified": {
+        "type": "boolean"
+       },
+       "recordName": {
+        "type": "string"
+       },
+       "recordValue": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "domain",
+       "id",
+       "recordName",
+       "recordValue",
+       "verified"
+      ]
+     }
+    },
+    "retention": {
+     "type": "object",
+     "properties": {
+      "messageRetentionDays": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "fileRetentionDays": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "fileRetentionDays",
+      "messageRetentionDays"
+     ]
+    }
+   },
+   "required": [
+    "domains",
+    "policy",
+    "retention",
+    "sso"
+   ]
+  },
+  "SessionResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "userAgent": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ipAddress": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lastUsedAt": {
+     "type": "string"
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "current": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "createdAt",
+    "current",
+    "id",
+    "ipAddress",
+    "lastUsedAt",
+    "userAgent"
+   ]
+  },
+  "TaskDetail": {
+   "type": "object",
+   "properties": {
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "creator": {
+     "$ref": "#/components/schemas/PersonRef"
+    },
+    "subtasks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/TaskResponse"
+     }
+    },
+    "comments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "author": {
+        "$ref": "#/components/schemas/PersonRef"
+       },
+       "text": {
+        "type": "string"
+       },
+       "createdAt": {
+        "type": "string"
+       },
+       "canDelete": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "author",
+       "canDelete",
+       "createdAt",
+       "id",
+       "text"
+      ]
+     }
+    },
+    "attachments": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/AttachmentResponse"
+     }
+    },
+    "activity": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "actor": {
+        "$ref": "#/components/schemas/PersonRef"
+       },
+       "action": {
+        "type": "string"
+       },
+       "createdAt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "action",
+       "actor",
+       "createdAt",
+       "id"
+      ]
+     }
+    },
+    "canDelete": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "projectId": {
+     "type": "string"
+    },
+    "projectName": {
+     "type": "string"
+    },
+    "parentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "CANCELLED",
+      "COMPLETED",
+      "IN_PROGRESS",
+      "IN_REVIEW",
+      "TODO"
+     ]
+    },
+    "priority": {
+     "type": "string",
+     "enum": [
+      "HIGH",
+      "LOW",
+      "MEDIUM",
+      "URGENT"
+     ]
+    },
+    "startDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dueDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "assignees": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/PersonRef"
+     }
+    },
+    "labels": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/LabelResponse"
+     }
+    },
+    "subtaskCount": {
+     "type": "number"
+    },
+    "commentCount": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "activity",
+    "assignees",
+    "attachments",
+    "canDelete",
+    "commentCount",
+    "comments",
+    "creator",
+    "description",
+    "dueDate",
+    "id",
+    "labels",
+    "parentId",
+    "priority",
+    "projectId",
+    "projectName",
+    "startDate",
+    "status",
+    "subtaskCount",
+    "subtasks",
+    "title"
+   ]
+  },
+  "TaskResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "projectId": {
+     "type": "string"
+    },
+    "projectName": {
+     "type": "string"
+    },
+    "parentId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "CANCELLED",
+      "COMPLETED",
+      "IN_PROGRESS",
+      "IN_REVIEW",
+      "TODO"
+     ]
+    },
+    "priority": {
+     "type": "string",
+     "enum": [
+      "HIGH",
+      "LOW",
+      "MEDIUM",
+      "URGENT"
+     ]
+    },
+    "startDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dueDate": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "assignees": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/PersonRef"
+     }
+    },
+    "labels": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/LabelResponse"
+     }
+    },
+    "subtaskCount": {
+     "type": "number"
+    },
+    "commentCount": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "assignees",
+    "commentCount",
+    "dueDate",
+    "id",
+    "labels",
+    "parentId",
+    "priority",
+    "projectId",
+    "projectName",
+    "startDate",
+    "status",
+    "subtaskCount",
+    "title"
+   ]
+  },
+  "TeamResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "department": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lead": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/PersonRef"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "members": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/PersonRef"
+     }
+    },
+    "canManage": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "canManage",
+    "department",
+    "description",
+    "id",
+    "lead",
+    "members",
+    "name"
+   ]
+  },
+  "TicketResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "subject": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "CLOSED",
+      "OPEN",
+      "PENDING",
+      "RESOLVED"
+     ]
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "organization": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "requester": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "body",
+    "createdAt",
+    "id",
+    "status",
+    "subject"
+   ]
+  },
+  "TokenResponse": {
+   "type": "object",
+   "properties": {
+    "accessToken": {
+     "type": "string"
+    },
+    "refreshToken": {
+     "type": "string"
+    },
+    "tokenType": {
+     "type": "string",
+     "const": "Bearer"
+    },
+    "expiresIn": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "accessToken",
+    "expiresIn",
+    "refreshToken",
+    "tokenType"
+   ]
+  },
+  "TwoFactorSetup": {
+   "type": "object",
+   "properties": {
+    "secret": {
+     "type": "string"
+    },
+    "otpauthUrl": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "otpauthUrl",
+    "secret"
+   ]
+  },
+  "WebhookResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "deliveries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "eventType": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "FAILED",
+         "PENDING",
+         "SENT"
+        ]
+       },
+       "attempts": {
+        "type": "number"
+       },
+       "responseStatus": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "createdAt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "attempts",
+       "createdAt",
+       "eventType",
+       "id",
+       "responseStatus",
+       "status"
+      ]
+     }
+    }
+   },
+   "required": [
+    "deliveries",
+    "enabled",
+    "id",
+    "url"
+   ]
+  }
+ }
+}

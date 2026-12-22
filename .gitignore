@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+packages/database/src/generated/
+.data/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+.claude/settings.local.json
+test-results/
+playwright-report/
+.next-e2e/

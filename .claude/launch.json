@@ -1,0 +1,9 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "db", "runtimeExecutable": "node", "runtimeArgs": ["packages/database/scripts/dev-db.mjs"], "port": 5433 },
+    { "name": "livekit", "runtimeExecutable": "node", "runtimeArgs": ["scripts/livekit.mjs"], "port": 7880 },
+    { "name": "api", "runtimeExecutable": "node", "runtimeArgs": ["apps/api/dist/main.js"], "port": 4000 },
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:web"], "port": 3000 }
+  ]
+}

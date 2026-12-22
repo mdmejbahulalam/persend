@@ -1,0 +1,44 @@
+{
+  "name": "persend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build:libs": "npm run build -w @persend/shared -w @persend/database",
+    "build": "npm run build:libs && npm run build -w @persend/api -w @persend/worker -w @persend/web",
+    "typecheck": "npm run build:libs && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:libs && npm run test --workspaces --if-present",
+    "dev:db": "npm run dev:db -w @persend/database",
+    "dev:api": "npm run dev -w @persend/api",
+    "dev:web": "npm run dev -w @persend/web",
+    "dev:worker": "npm run dev -w @persend/worker",
+    "db:migrate": "npm run migrate -w @persend/database",
+    "db:deploy": "npm run deploy -w @persend/database",
+    "setup": "node scripts/setup-env.mjs && npm run build:libs",
+    "test:perf": "npm run build:libs && npm run test:perf -w @persend/api",
+    "contracts": "npm run build:libs && node apps/api/scripts/contracts.mjs",
+    "admin:grant": "node apps/api/dist/admin-cli.js",
+    "seed:demo": "npm run build:libs && npm run build -w @persend/api && node apps/api/dist/seed-demo.js",
+    "test:e2e": "npm run build:libs && npm run build -w @persend/api && playwright test"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "@embedded-postgres/windows-x64@18.4.0-beta.17": true,
+    "@embedded-postgres/linux-x64@18.4.0-beta.17": true
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

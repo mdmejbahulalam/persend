@@ -1,0 +1,22 @@
+# Local infrastructure only; the apps run on the host with `npm run dev:*`.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: persend, POSTGRES_PASSWORD: persend, POSTGRES_DB: persend }
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "persend"], interval: 5s, retries: 10 }
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+  # S3-compatible storage, used from Phase 3.
+  storage:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment: { MINIO_ROOT_USER: persend, MINIO_ROOT_PASSWORD: persend-dev-only }
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: ["storage:/data"]
+volumes:
+  postgres:
+  storage:

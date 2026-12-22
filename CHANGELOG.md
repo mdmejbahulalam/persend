@@ -1,0 +1,65 @@
+# Changelog
+
+## 0.10.0
+
+- The product is now **PerSend**, with a new logo (brand files in `apps/web/public/brand`).
+- Renamed: packages (`@persend/*`), database and role, cookies (`ps_*`), API key prefix (`ps_`), webhook headers, app link scheme (`persend://`). Existing sessions are signed out.
+- The sidebar no longer shows a scrollbar.
+
+## 0.9.0 — 2026-12-22 — Phase 8: native client readiness
+### Added
+- Bearer-token sign-in, app single sign-on, device push tokens, Firebase push, generated API and event definitions.
+### Changed
+- Sockets accept a token and, for native apps, no `Origin`.
+
+## 0.8.0 — 2026-12-22 — Phase 7: enterprise
+### Added
+- Two-factor sign-in, organization sign-in requirements, OpenID Connect single sign-on.
+- Retention, organization export, API keys, external API, webhooks, load test.
+### Migration
+- `20261226000000_security`: recovery codes, single sign-on marker on sessions, webhook delivery payloads.
+
+## 0.7.0 — 2026-12-22 — Phase 6: plans, billing and platform console
+### Added
+- Platform administration, configurable plans with limits, Stripe subscriptions, support requests.
+### Migration
+- `20261225000000_billing`: Stripe price IDs and trial days on plans, billing interval on subscriptions, the four plans.
+
+## 0.6.0 — 2026-12-22 — Phase 5: meetings
+### Added
+- Meetings with audio, video and screen sharing through LiveKit; calls from conversations; invitations.
+
+## 0.5.0 — 2026-12-22 — Phase 4: projects and tasks
+### Added
+- Projects, tasks, board, calendar, project channels; tasks and projects in notifications and search.
+
+## 0.4.0 — 2026-12-22 — Phase 3: workplace
+### Added
+- Notifications and activity centre, teams, files and message attachments, saved items, announcements, search.
+- Migration `20261224000000_search_indexes` (full-text index on messages).
+### Fixed
+- The web proxy truncated uploads over 10 MB including multipart framing.
+
+## 0.3.0 — 2026-12-22 — Phase 2: core messaging
+### Added
+- Channels, direct and group messages, threads, reactions, pins, mentions, editing and deleting.
+- Live delivery, typing, presence, unread counts, delivery and read states.
+- A #general channel for every organization (migration `20261223000000_default_channels` adds it to existing ones).
+### Security
+- Server-side content allow-list; live access is withdrawn when membership or a session ends.
+
+## 0.2.0 — 2026-12-22 — Phase 1: SaaS foundation
+### Added
+- Accounts: registration with verification, sessions with rotating refresh tokens, password reset and change.
+- Organizations: onboarding, logo, invitations, workspace switching, roles and permissions, departments.
+- Workspace app: home, people directory and profiles, workspace and account settings.
+- Public site, demo data seed, end-to-end tests.
+### Security
+- CSRF protection, rate limits per IP and email, account lockout, audit entries for administrative changes.
+
+## 0.1.0 — 2026-12-22 — Phase 0: foundation
+### Added
+- Product and engineering documentation.
+- PostgreSQL schema with row-level security and composite tenant foreign keys.
+- npm-workspaces monorepo: web, api, worker, shared, database, ui.
+- Health endpoints, validated configuration, development database runner, Docker Compose, CI workflow.
