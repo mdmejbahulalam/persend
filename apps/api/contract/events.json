@@ -159,10 +159,25 @@
     },
     "push": {
      "type": "boolean"
+    },
+    "sound": {
+     "type": "boolean"
+    },
+    "conversationId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
     }
    },
    "required": [
+    "conversationId",
     "push",
+    "sound",
     "type"
    ]
   },

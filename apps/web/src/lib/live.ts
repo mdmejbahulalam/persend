@@ -1,11 +1,12 @@
 "use client";
 // One Socket.IO connection per open workspace; events keep the query cache current.
 import { type InfiniteData, type QueryClient, useQueryClient } from "@tanstack/react-query";
-import type { ConversationDetail, EventEnvelope, MessageResponse, PresenceState } from "@persend/shared";
+import type { ConversationDetail, EventEnvelope, MessageResponse, PresenceState, ServerEventPayloads } from "@persend/shared";
 import { useEffect } from "react";
 import { io, type Socket } from "socket.io-client";
 import { create } from "zustand";
 import { api } from "./api";
+import { playSound, unlockSound } from "./sound";
 
 export interface MessagePage { data: MessageResponse[]; nextBeforeSeq: number | null }
 export interface Thread { root: MessageResponse; replies: MessageResponse[] }
@@ -123,9 +124,13 @@ export function useLiveConnection(orgId: string, memberId: string) {
       refresh("messages", data.conversationId);
     });
 
-    connection.on("notification:created", ({ data }: EventEnvelope<{ type: string; push: boolean }>) => {
+    connection.on("notification:created", ({ data }: EventEnvelope<ServerEventPayloads["notification:created"]>) => {
       refresh("notifications");
       if (data.type === "ANNOUNCEMENT") refresh("announcements");
+      // No sound for the conversation already being read.
+      const reading = document.visibilityState === "visible" && document.hasFocus() && data.conversationId !== null
+        && location.pathname.endsWith(`/c/${data.conversationId}`);
+      if (data.sound && !reading) playSound();
       // The browser notification says nothing about the content, which may be on a shared screen.
       if (data.push && document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
         new Notification("PerSend", { body: "You have a new notification." });
@@ -146,6 +151,8 @@ export function useLiveConnection(orgId: string, memberId: string) {
       if (idle) connection.emit("presence:heartbeat", { idle: (idle = false) });
       idleTimer = setTimeout(() => connection.emit("presence:heartbeat", { idle: (idle = true) }), 10 * 60_000);
     };
+    const gestures = ["keydown", "pointerdown"] as const;
+    for (const g of gestures) addEventListener(g, unlockSound);
     const inputs = ["keydown", "pointerdown", "pointermove"] as const;
     for (const name of inputs) window.addEventListener(name, active, { passive: true });
     active();
@@ -154,6 +161,7 @@ export function useLiveConnection(orgId: string, memberId: string) {
     return () => {
       clearTimeout(idleTimer);
       for (const name of inputs) window.removeEventListener(name, active);
+      for (const g of gestures) removeEventListener(g, unlockSound);
       connection.removeAllListeners();
       connection.disconnect();
       socket = null;

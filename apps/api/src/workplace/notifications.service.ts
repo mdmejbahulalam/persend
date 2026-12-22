@@ -66,7 +66,8 @@ export class NotificationsService {
         const preference = member.notificationPreference;
         const quiet = inQuietHours(preference?.dndStart ?? null, preference?.dndEnd ?? null, preference?.dndTimeZone ?? null);
         this.realtime.toMember(organizationId, member.id, "notification:created", {
-          type: event.type, push: !quiet && (preference?.browserEnabled ?? false),
+          type: event.type, push: !quiet && (preference?.browserEnabled ?? false), sound: !quiet,
+          conversationId: event.entityType === "conversation" ? event.entityId : null,
         });
         // Says what kind of thing happened, never what was written: it shows on a lock screen.
         if (member.fresh && !quiet && !(await this.realtime.isOnline(member.id))) {

@@ -23,7 +23,7 @@ Clients de-duplicate on `id`.
 | `read:updated` / `delivery:updated` | direct and group: conversation; channels: yourself | `{conversationId, memberId, seq}` |
 | `typing:changed` | conversation, except the sender | `{conversationId, memberId, typing}` |
 | `presence:changed` | organization | `{memberId, presence}` (null = offline) |
-| `notification:created` | the recipient | `{type, push}`; no content, refetch |
+| `notification:created` | the recipient | `{type, push, sound, conversationId}`; no content, refetch |
 | `project:changed` | project members | `{projectId}`; refetch |
 | `meeting:changed` | invited members and the linked conversation | `{meetingId}`; refetch |
 | `conversation:changed` | conversation or affected people | `{conversationId}`; refetch |

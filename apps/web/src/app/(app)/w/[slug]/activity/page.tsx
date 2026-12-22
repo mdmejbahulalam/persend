@@ -8,12 +8,14 @@ import { Card } from "../../../../../components/settings-tabs";
 import { Page, useWorkspace } from "../../../../../components/workspace";
 import { api, errorMessage } from "../../../../../lib/api";
 import { useAction } from "../../../../../lib/queries";
+import { playSound, setSoundEnabled, soundEnabled, unlockSound } from "../../../../../lib/sound";
 import { useNotifications } from "../../../../../lib/workplace";
 
 function Preferences({ initial }: { initial: NotificationPreferenceResponse }) {
   const { org } = useWorkspace();
   const [form, setForm] = useState(initial);
   const [blocked, setBlocked] = useState(false);
+  const [sound, setSound] = useState(soundEnabled);
   const save = useAction(() => api(`/organizations/${org.id}/notification-preferences`, {
     method: "PUT",
     body: { ...form, dndTimeZone: form.dndStart ? Intl.DateTimeFormat().resolvedOptions().timeZone : null },
@@ -42,6 +44,15 @@ function Preferences({ initial }: { initial: NotificationPreferenceResponse }) {
       <label className="flex items-center gap-2 text-[14px]">
         <input type="checkbox" checked={form.browserEnabled} onChange={(e) => void browser(e.target.checked)} />
         Show browser notifications while PerSend is open in the background
+      </label>
+      {/* Kept on this device and applied at once, so it is not part of the saved form. */}
+      <label className="flex items-center gap-2 text-[14px]">
+        <input type="checkbox" checked={sound} onChange={(e) => {
+          setSound(e.target.checked);
+          setSoundEnabled(e.target.checked);
+          if (e.target.checked) { unlockSound(); playSound(); }
+        }} />
+        Play a sound for new notifications on this device
       </label>
       <div className="flex flex-wrap gap-3">
         <Input label="Quiet from" type="time" value={form.dndStart ?? ""} onChange={(e) => setForm({ ...form, dndStart: e.target.value || null })} />

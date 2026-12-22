@@ -37,7 +37,7 @@ export interface ServerEventPayloads {
   "typing:changed": { conversationId: string; memberId: string; typing: boolean };
   "presence:changed": { memberId: string; presence: PresenceState | null };
   "conversation:changed": { conversationId: string };
-  "notification:created": { type: string; push: boolean };
+  "notification:created": { type: string; push: boolean; sound: boolean; conversationId: string | null };
   "project:changed": { projectId: string };
   "meeting:changed": { meetingId: string };
 }
