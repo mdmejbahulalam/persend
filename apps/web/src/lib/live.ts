@@ -39,6 +39,8 @@ const upsert = (list: MessageResponse[], message: MessageResponse) =>
     ? list.map((m) => (m.id === message.id ? message : m))
     : [...list, message].sort((a, b) => a.seq - b.seq);
 
+declare global { interface Window { persendDesktop?: { showWindow(): void } } }
+
 /** Messages from others that came in while this page was open; they are animated into place. */
 export const arrived = new Set<string>();
 
@@ -137,7 +139,9 @@ export function useLiveConnection(orgId: string, memberId: string) {
       if (data.sound && !reading) playSound();
       // The browser notification says nothing about the content, which may be on a shared screen.
       if (data.push && document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
-        new Notification("PerSend", { body: "You have a new notification." });
+        const note = new Notification("PerSend", { body: "You have a new notification." });
+        // The desktop app may be hidden in the tray, where focusing alone does nothing.
+        note.onclick = () => (window.persendDesktop?.showWindow(), window.focus());
       }
     });
 

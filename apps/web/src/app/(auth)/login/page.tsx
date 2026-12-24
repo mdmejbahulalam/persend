@@ -5,7 +5,7 @@ import { loginInput, type MeResponse } from "@persend/shared";
 import { Alert, Button, Input } from "@persend/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthCard } from "../../../components/auth-card";
 import { api, ApiError, errorMessage, safeNext } from "../../../lib/api";
@@ -37,6 +37,14 @@ function LoginForm() {
     const first = me.organizations[0];
     router.replace(safeNext(params.get("next")) ?? (first ? `/w/${first.slug}` : "/onboarding"));
   };
+  // Someone already signed in (the desktop app opens here) goes straight on.
+  useEffect(() => {
+    if (sso === "code") return;
+    api<MeResponse>("/me").then((me) => {
+      const first = me.organizations[0];
+      router.replace(safeNext(params.get("next")) ?? (first ? `/w/${first.slug}` : "/onboarding"));
+    }).catch(() => {});
+  }, [sso, params, router]);
   const submit = handleSubmit(async (values) => {
     setError(null);
     try {

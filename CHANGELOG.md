@@ -5,6 +5,8 @@
 - The product is now **PerSend**, with a new logo (brand files in `apps/web/public/brand`).
 - Renamed: packages (`@persend/*`), database and role, cookies (`ps_*`), API key prefix (`ps_`), webhook headers, app link scheme (`persend://`). Existing sessions are signed out.
 - The sidebar no longer shows a scrollbar.
+- A Windows desktop app (`desktop/`): tray icon, screen-share picker, opens at sign-in.
+- The sign-in page passes anyone already signed in on to their workspace.
 - Names and pictures lead to a profile page.
 - Channel colours and pictures.
 - Paste or drop images into a message, with a preview before sending.
