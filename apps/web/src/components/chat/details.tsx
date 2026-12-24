@@ -1,11 +1,13 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import type { ConversationDetail, MessageResponse } from "@persend/shared";
+import type { ConversationDetail, DocumentSummary, MessageResponse } from "@persend/shared";
 import { Alert, Button, Dialog, Input, Loading, Select } from "@persend/ui";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, errorMessage } from "../../lib/api";
 import { useAction } from "../../lib/queries";
+import { ChannelWebhooks } from "../collaboration-settings";
 import { useWorkspace } from "../workspace";
 import { PersonLink } from "../person-link";
 import { Appearance } from "./appearance";
@@ -34,6 +36,19 @@ function NotifyPreference({ base }: { base: string }) {
         <option value="MUTED">Mute for a week</option>
       </Select>
     </div>
+  );
+}
+
+function ChannelDocuments({ conversationId }: { conversationId: string }) {
+  const { org } = useWorkspace();
+  const documents = useQuery({ queryKey: ["org", org.id, "documents"], queryFn: () => api<DocumentSummary[]>(`/organizations/${org.id}/documents`) });
+  const own = documents.data?.filter((d) => d.conversationId === conversationId) ?? [];
+  return (
+    <section>
+      <h3 className="mb-1 font-semibold">Documents</h3>
+      {own.map((d) => <Link key={d.id} href={`/w/${org.slug}/docs/${d.id}`} className="block truncate py-0.5 text-secondary">{d.title}</Link>)}
+      {documents.data && !own.length && <p className="text-muted">None yet. Create one under Documents.</p>}
+    </section>
   );
 }
 
@@ -86,6 +101,9 @@ export function DetailsPanel({ conversation }: { conversation: ConversationDetai
           </div>
         ))}
       </section>
+
+      {channel && <ChannelDocuments conversationId={conversation.id} />}
+      {channel && !channel.archived && conversation.canManage && <ChannelWebhooks base={base} />}
 
       <section>
         <div className="mb-1 flex items-center justify-between">

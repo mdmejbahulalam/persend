@@ -7,3 +7,4 @@ export const PAYMENTS = Symbol("PAYMENTS");
 export const DNS = Symbol("DNS");
 export const PUSH = Symbol("PUSH");
 export const STORAGE = Symbol("STORAGE");
+export const LINK_FETCH = Symbol("LINK_FETCH");

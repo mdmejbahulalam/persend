@@ -1309,6 +1309,65 @@
     "security": []
    }
   },
+  "/hooks/{token}": {
+   "post": {
+    "operationId": "Hooks_receive",
+    "tags": [
+     "Hooks"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+         },
+         "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         }
+        },
+        "required": [
+         "text"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": []
+   }
+  },
   "/invitations/accept": {
    "post": {
     "operationId": "InvitationAccept_accept",
@@ -2071,6 +2130,45 @@
            {
             "type": "string",
             "maxLength": 100
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "emoji": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 16,
+              "allOf": [
+               {
+                "pattern": "^(\\p{Extended_Pictographic}|\\p{Emoji_Component}|‍|️)+$"
+               },
+               {
+                "pattern": "\\p{Extended_Pictographic}|\\p{Regional_Indicator}"
+               }
+              ]
+             },
+             {
+              "type": "string",
+              "pattern": "^:[a-z0-9_-]{2,32}:$"
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "clearAfterMinutes": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 43200
            },
            {
             "type": "null"
@@ -3975,6 +4073,91 @@
     ]
    }
   },
+  "/organizations/{organizationId}/conversations/{conversationId}/draft": {
+   "put": {
+    "operationId": "Personal_saveDraft",
+    "tags": [
+     "Personal"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "content": {
+          "anyOf": [
+           {},
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "threadRootId": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "content"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/conversations/{conversationId}/join": {
    "post": {
     "operationId": "Conversations_join",
@@ -4576,6 +4759,104 @@
     ]
    }
   },
+  "/organizations/{organizationId}/conversations/{conversationId}/polls": {
+   "post": {
+    "operationId": "Messages_poll",
+    "tags": [
+     "Messages"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "clientMessageId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+         },
+         "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+         },
+         "options": {
+          "minItems": 2,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          }
+         },
+         "multiple": {
+          "default": false,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "clientMessageId",
+         "question",
+         "options"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/conversations/{conversationId}/preferences": {
    "get": {
     "operationId": "Notifications_preference",
@@ -4737,6 +5018,298 @@
      },
      {
       "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/conversations/{conversationId}/scheduled-messages": {
+   "post": {
+    "operationId": "Personal_schedule",
+    "tags": [
+     "Personal"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "content": {
+          "$ref": "#/components/schemas/RichNode"
+         },
+         "sendAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+         }
+        },
+        "required": [
+         "content",
+         "sendAt"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/conversations/{conversationId}/webhooks": {
+   "get": {
+    "operationId": "Access_webhooks",
+    "tags": [
+     "Access"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/IncomingWebhookResponse"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "post": {
+    "operationId": "Access_createWebhook",
+    "tags": [
+     "Access"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "url"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/conversations/{conversationId}/webhooks/{id}": {
+   "delete": {
+    "operationId": "Access_deleteWebhook",
+    "tags": [
+     "Access"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
       "in": "path",
       "required": true,
       "schema": {
@@ -5080,6 +5653,625 @@
     "parameters": [
      {
       "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/documents": {
+   "get": {
+    "operationId": "Content_documents",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DocumentSummary"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "conversationId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "post": {
+    "operationId": "Content_createDocument",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "conversationId": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "title"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "message.send"
+   }
+  },
+  "/organizations/{organizationId}/documents/{id}": {
+   "get": {
+    "operationId": "Content_document",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "patch": {
+    "operationId": "Content_updateDocument",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "content": {
+          "$ref": "#/components/schemas/RichNode"
+         },
+         "version": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+         }
+        },
+        "required": [
+         "title",
+         "content",
+         "version"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "version": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "version"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "Content_deleteDocument",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/drafts": {
+   "get": {
+    "operationId": "Personal_drafts",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DraftResponse"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/emojis": {
+   "get": {
+    "operationId": "Content_emojis",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CustomEmojiResponse"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "post": {
+    "operationId": "Content_addEmoji",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "file": {
+          "type": "string",
+          "format": "binary"
+         }
+        },
+        "required": [
+         "file"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "channel.create"
+   }
+  },
+  "/organizations/{organizationId}/emojis/{id}": {
+   "delete": {
+    "operationId": "Content_removeEmoji",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/emojis/{name}/image": {
+   "get": {
+    "operationId": "Content_emojiImage",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "name",
       "in": "path",
       "required": true,
       "schema": {
@@ -6505,6 +7697,84 @@
     ]
    }
   },
+  "/organizations/{organizationId}/members/{memberId}/expiry": {
+   "put": {
+    "operationId": "Access_expiry",
+    "tags": [
+     "Access"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "expiresAt": {
+          "anyOf": [
+           {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "expiresAt"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "memberId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "member.remove"
+   }
+  },
   "/organizations/{organizationId}/members/{memberId}/roles": {
    "put": {
     "operationId": "Members_roles",
@@ -6777,6 +8047,93 @@
     ]
    }
   },
+  "/organizations/{organizationId}/messages/{messageId}/forward": {
+   "post": {
+    "operationId": "Messages_forward",
+    "tags": [
+     "Messages"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "conversationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+         },
+         "comment": {
+          "type": "string",
+          "maxLength": 1000
+         },
+         "clientMessageId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+         }
+        },
+        "required": [
+         "conversationId",
+         "clientMessageId"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "messageId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/messages/{messageId}/pin": {
    "put": {
     "operationId": "Messages_pin",
@@ -6845,6 +8202,129 @@
     ]
    }
   },
+  "/organizations/{organizationId}/messages/{messageId}/poll/close": {
+   "post": {
+    "operationId": "Messages_closePoll",
+    "tags": [
+     "Messages"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "messageId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/messages/{messageId}/poll/vote": {
+   "put": {
+    "operationId": "Messages_vote",
+    "tags": [
+     "Messages"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "option": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+         },
+         "on": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "option",
+         "on"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "messageId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/messages/{messageId}/reactions": {
    "put": {
     "operationId": "Messages_react",
@@ -6859,14 +8339,22 @@
         "type": "object",
         "properties": {
          "emoji": {
-          "type": "string",
-          "maxLength": 16,
-          "allOf": [
+          "anyOf": [
            {
-            "pattern": "^(\\p{Extended_Pictographic}|\\p{Emoji_Component}|‍|️)+$"
+            "type": "string",
+            "maxLength": 16,
+            "allOf": [
+             {
+              "pattern": "^(\\p{Extended_Pictographic}|\\p{Emoji_Component}|‍|️)+$"
+             },
+             {
+              "pattern": "\\p{Extended_Pictographic}|\\p{Regional_Indicator}"
+             }
+            ]
            },
            {
-            "pattern": "\\p{Extended_Pictographic}"
+            "type": "string",
+            "pattern": "^:[a-z0-9_-]{2,32}:$"
            }
           ]
          },
@@ -8212,6 +9700,195 @@
     ]
    }
   },
+  "/organizations/{organizationId}/reminders": {
+   "get": {
+    "operationId": "Personal_reminders",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReminderResponse"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "post": {
+    "operationId": "Personal_remind",
+    "tags": [
+     "Personal"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "remindAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+         },
+         "messageId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+         },
+         "conversationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+         },
+         "note": {
+          "type": "string",
+          "maxLength": 200
+         }
+        },
+        "required": [
+         "remindAt"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/reminders/{id}": {
+   "delete": {
+    "operationId": "Personal_forget",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/roles": {
    "get": {
     "operationId": "Roles_list",
@@ -8790,6 +10467,155 @@
     ]
    }
   },
+  "/organizations/{organizationId}/scheduled-messages": {
+   "get": {
+    "operationId": "Personal_scheduled",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ScheduledMessageResponse"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/scheduled-messages/{id}": {
+   "delete": {
+    "operationId": "Personal_unschedule",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/scheduled-messages/{id}/send": {
+   "post": {
+    "operationId": "Personal_sendNow",
+    "tags": [
+     "Personal"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/{organizationId}/search": {
    "get": {
     "operationId": "Search_search",
@@ -9186,6 +11012,184 @@
       }
      }
     },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "security.manage"
+   }
+  },
+  "/organizations/{organizationId}/security/scim": {
+   "get": {
+    "operationId": "Access_scim",
+    "tags": [
+     "Access"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "enabled": {
+           "type": "boolean"
+          },
+          "baseUrl": {
+           "type": "string"
+          },
+          "createdAt": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "lastUsedAt": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "baseUrl",
+          "createdAt",
+          "enabled",
+          "lastUsedAt"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "security.manage"
+   },
+   "post": {
+    "operationId": "Access_enableScim",
+    "tags": [
+     "Access"
+    ],
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "token": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "token"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "security.manage"
+   },
+   "delete": {
+    "operationId": "Access_disableScim",
+    "tags": [
+     "Access"
+    ],
     "responses": {
      "204": {
       "description": "Success"
@@ -10773,6 +12777,896 @@
     "x-permission": "integration.manage"
    }
   },
+  "/organizations/{organizationId}/workflows": {
+   "get": {
+    "operationId": "Content_listWorkflows",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "trigger": {
+            "anyOf": [
+             {
+              "type": "object",
+              "properties": {
+               "type": {
+                "type": "string",
+                "const": "manual"
+               },
+               "conversationId": {
+                "type": "string"
+               },
+               "fields": {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
+               }
+              },
+              "required": [
+               "conversationId",
+               "fields",
+               "type"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "type": {
+                "type": "string",
+                "const": "member_joined"
+               },
+               "conversationId": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "conversationId",
+               "type"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "type": {
+                "type": "string",
+                "const": "reaction"
+               },
+               "conversationId": {
+                "type": "string"
+               },
+               "emoji": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "conversationId",
+               "emoji",
+               "type"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "type": {
+                "type": "string",
+                "const": "schedule"
+               },
+               "time": {
+                "type": "string"
+               },
+               "days": {
+                "type": "array",
+                "items": {
+                 "type": "number"
+                }
+               },
+               "timeZone": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "days",
+               "time",
+               "timeZone",
+               "type"
+              ]
+             }
+            ]
+           },
+           "steps": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "properties": {
+                "type": {
+                 "type": "string",
+                 "const": "post_message"
+                },
+                "conversationId": {
+                 "type": "string"
+                },
+                "text": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "conversationId",
+                "text",
+                "type"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "type": {
+                 "type": "string",
+                 "const": "direct_message"
+                },
+                "text": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "text",
+                "type"
+               ]
+              },
+              {
+               "type": "object",
+               "properties": {
+                "type": {
+                 "type": "string",
+                 "const": "add_to_channel"
+                },
+                "conversationId": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "conversationId",
+                "type"
+               ]
+              }
+             ]
+            }
+           },
+           "enabled": {
+            "type": "boolean"
+           },
+           "lastRunAt": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "lastError": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "canEdit": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "canEdit",
+           "enabled",
+           "id",
+           "lastError",
+           "lastRunAt",
+           "name",
+           "steps",
+           "trigger"
+          ]
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   },
+   "post": {
+    "operationId": "Content_createWorkflow",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+         },
+         "trigger": {
+          "oneOf": [
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "manual"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             },
+             "fields": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 40
+              }
+             }
+            },
+            "required": [
+             "type",
+             "conversationId"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "member_joined"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             }
+            },
+            "required": [
+             "type",
+             "conversationId"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "reaction"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             },
+             "emoji": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 34
+             }
+            },
+            "required": [
+             "type",
+             "conversationId",
+             "emoji"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "schedule"
+             },
+             "time": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+             },
+             "days": {
+              "minItems": 1,
+              "maxItems": 7,
+              "type": "array",
+              "items": {
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 6
+              }
+             },
+             "timeZone": {
+              "type": "string",
+              "maxLength": 64
+             }
+            },
+            "required": [
+             "type",
+             "time",
+             "days",
+             "timeZone"
+            ],
+            "additionalProperties": false
+           }
+          ]
+         },
+         "steps": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "post_message"
+              },
+              "conversationId": {
+               "type": "string",
+               "format": "uuid",
+               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "text": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 2000
+              }
+             },
+             "required": [
+              "type",
+              "conversationId",
+              "text"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "direct_message"
+              },
+              "text": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 2000
+              }
+             },
+             "required": [
+              "type",
+              "text"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "add_to_channel"
+              },
+              "conversationId": {
+               "type": "string",
+               "format": "uuid",
+               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+             },
+             "required": [
+              "type",
+              "conversationId"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         },
+         "enabled": {
+          "default": true,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name",
+         "trigger",
+         "steps"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "channel.create"
+   }
+  },
+  "/organizations/{organizationId}/workflows/{id}": {
+   "patch": {
+    "operationId": "Content_updateWorkflow",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+         },
+         "trigger": {
+          "oneOf": [
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "manual"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             },
+             "fields": {
+              "default": [],
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 40
+              }
+             }
+            },
+            "required": [
+             "type",
+             "conversationId"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "member_joined"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             }
+            },
+            "required": [
+             "type",
+             "conversationId"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "reaction"
+             },
+             "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+             },
+             "emoji": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 34
+             }
+            },
+            "required": [
+             "type",
+             "conversationId",
+             "emoji"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "type": {
+              "type": "string",
+              "const": "schedule"
+             },
+             "time": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+             },
+             "days": {
+              "minItems": 1,
+              "maxItems": 7,
+              "type": "array",
+              "items": {
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 6
+              }
+             },
+             "timeZone": {
+              "type": "string",
+              "maxLength": 64
+             }
+            },
+            "required": [
+             "type",
+             "time",
+             "days",
+             "timeZone"
+            ],
+            "additionalProperties": false
+           }
+          ]
+         },
+         "steps": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+           "oneOf": [
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "post_message"
+              },
+              "conversationId": {
+               "type": "string",
+               "format": "uuid",
+               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "text": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 2000
+              }
+             },
+             "required": [
+              "type",
+              "conversationId",
+              "text"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "direct_message"
+              },
+              "text": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 2000
+              }
+             },
+             "required": [
+              "type",
+              "text"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "properties": {
+              "type": {
+               "type": "string",
+               "const": "add_to_channel"
+              },
+              "conversationId": {
+               "type": "string",
+               "format": "uuid",
+               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+             },
+             "required": [
+              "type",
+              "conversationId"
+             ],
+             "additionalProperties": false
+            }
+           ]
+          }
+         },
+         "enabled": {
+          "default": true,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name",
+         "trigger",
+         "steps"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ],
+    "x-permission": "channel.create"
+   },
+   "delete": {
+    "operationId": "Content_deleteWorkflow",
+    "tags": [
+     "Content"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
+  "/organizations/{organizationId}/workflows/{id}/run": {
+   "post": {
+    "operationId": "Content_runWorkflow",
+    "tags": [
+     "Content"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "values": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "additionalProperties": {
+           "type": "string",
+           "maxLength": 500
+          }
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "organizationId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": [
+     {
+      "bearer": []
+     },
+     {
+      "cookie": []
+     }
+    ]
+   }
+  },
   "/organizations/slug-availability": {
    "get": {
     "operationId": "Organizations_slugAvailability",
@@ -11757,6 +14651,749 @@
     "security": []
    }
   },
+  "/scim/v2/Users": {
+   "get": {
+    "operationId": "Scim_list",
+    "tags": [
+     "Scim"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "schemas": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "totalResults": {
+           "type": "number"
+          },
+          "startIndex": {
+           "type": "number"
+          },
+          "itemsPerPage": {
+           "type": "number"
+          },
+          "Resources": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "schemas": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             },
+             "id": {
+              "type": "string"
+             },
+             "userName": {
+              "type": "string"
+             },
+             "displayName": {
+              "type": "string"
+             },
+             "name": {
+              "type": "object",
+              "properties": {
+               "formatted": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "formatted"
+              ]
+             },
+             "emails": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "value": {
+                 "type": "string"
+                },
+                "primary": {
+                 "type": "boolean"
+                }
+               },
+               "required": [
+                "primary",
+                "value"
+               ]
+              }
+             },
+             "active": {
+              "type": "boolean"
+             },
+             "meta": {
+              "type": "object",
+              "properties": {
+               "resourceType": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "resourceType"
+              ]
+             }
+            },
+            "required": [
+             "active",
+             "displayName",
+             "emails",
+             "id",
+             "meta",
+             "name",
+             "schemas",
+             "userName"
+            ]
+           }
+          }
+         },
+         "required": [
+          "Resources",
+          "itemsPerPage",
+          "schemas",
+          "startIndex",
+          "totalResults"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "filter",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 300
+      }
+     },
+     {
+      "name": "startIndex",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     {
+      "name": "count",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 200
+      }
+     }
+    ],
+    "security": []
+   },
+   "post": {
+    "operationId": "Scim_create",
+    "tags": [
+     "Scim"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "userName": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+         },
+         "name": {
+          "type": "object",
+          "properties": {
+           "formatted": {
+            "type": "string"
+           },
+           "givenName": {
+            "type": "string"
+           },
+           "familyName": {
+            "type": "string"
+           }
+          }
+         },
+         "displayName": {
+          "type": "string"
+         },
+         "active": {
+          "default": true,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "userName"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "schemas": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "id": {
+           "type": "string"
+          },
+          "userName": {
+           "type": "string"
+          },
+          "displayName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "object",
+           "properties": {
+            "formatted": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "formatted"
+           ]
+          },
+          "emails": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "value": {
+              "type": "string"
+             },
+             "primary": {
+              "type": "boolean"
+             }
+            },
+            "required": [
+             "primary",
+             "value"
+            ]
+           }
+          },
+          "active": {
+           "type": "boolean"
+          },
+          "meta": {
+           "type": "object",
+           "properties": {
+            "resourceType": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "resourceType"
+           ]
+          }
+         },
+         "required": [
+          "active",
+          "displayName",
+          "emails",
+          "id",
+          "meta",
+          "name",
+          "schemas",
+          "userName"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/scim/v2/Users/{id}": {
+   "get": {
+    "operationId": "Scim_one",
+    "tags": [
+     "Scim"
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "schemas": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "id": {
+           "type": "string"
+          },
+          "userName": {
+           "type": "string"
+          },
+          "displayName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "object",
+           "properties": {
+            "formatted": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "formatted"
+           ]
+          },
+          "emails": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "value": {
+              "type": "string"
+             },
+             "primary": {
+              "type": "boolean"
+             }
+            },
+            "required": [
+             "primary",
+             "value"
+            ]
+           }
+          },
+          "active": {
+           "type": "boolean"
+          },
+          "meta": {
+           "type": "object",
+           "properties": {
+            "resourceType": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "resourceType"
+           ]
+          }
+         },
+         "required": [
+          "active",
+          "displayName",
+          "emails",
+          "id",
+          "meta",
+          "name",
+          "schemas",
+          "userName"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": []
+   },
+   "patch": {
+    "operationId": "Scim_patch",
+    "tags": [
+     "Scim"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "Operations": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "op": {
+             "type": "string"
+            },
+            "path": {
+             "type": "string"
+            },
+            "value": {}
+           },
+           "required": [
+            "op",
+            "value"
+           ]
+          }
+         }
+        },
+        "required": [
+         "Operations"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "schemas": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "id": {
+           "type": "string"
+          },
+          "userName": {
+           "type": "string"
+          },
+          "displayName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "object",
+           "properties": {
+            "formatted": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "formatted"
+           ]
+          },
+          "emails": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "value": {
+              "type": "string"
+             },
+             "primary": {
+              "type": "boolean"
+             }
+            },
+            "required": [
+             "primary",
+             "value"
+            ]
+           }
+          },
+          "active": {
+           "type": "boolean"
+          },
+          "meta": {
+           "type": "object",
+           "properties": {
+            "resourceType": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "resourceType"
+           ]
+          }
+         },
+         "required": [
+          "active",
+          "displayName",
+          "emails",
+          "id",
+          "meta",
+          "name",
+          "schemas",
+          "userName"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": []
+   },
+   "put": {
+    "operationId": "Scim_replace",
+    "tags": [
+     "Scim"
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "userName": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+         },
+         "name": {
+          "type": "object",
+          "properties": {
+           "formatted": {
+            "type": "string"
+           },
+           "givenName": {
+            "type": "string"
+           },
+           "familyName": {
+            "type": "string"
+           }
+          }
+         },
+         "displayName": {
+          "type": "string"
+         },
+         "active": {
+          "default": true,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "userName"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "schemas": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "id": {
+           "type": "string"
+          },
+          "userName": {
+           "type": "string"
+          },
+          "displayName": {
+           "type": "string"
+          },
+          "name": {
+           "type": "object",
+           "properties": {
+            "formatted": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "formatted"
+           ]
+          },
+          "emails": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "value": {
+              "type": "string"
+             },
+             "primary": {
+              "type": "boolean"
+             }
+            },
+            "required": [
+             "primary",
+             "value"
+            ]
+           }
+          },
+          "active": {
+           "type": "boolean"
+          },
+          "meta": {
+           "type": "object",
+           "properties": {
+            "resourceType": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "resourceType"
+           ]
+          }
+         },
+         "required": [
+          "active",
+          "displayName",
+          "emails",
+          "id",
+          "meta",
+          "name",
+          "schemas",
+          "userName"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": []
+   },
+   "delete": {
+    "operationId": "Scim_remove",
+    "tags": [
+     "Scim"
+    ],
+    "responses": {
+     "204": {
+      "description": "Success"
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "security": []
+   }
+  },
   "/webhooks/stripe": {
    "post": {
     "operationId": "BillingPublic_stripe",
@@ -12057,6 +15694,36 @@
      "prefix"
     ]
    },
+   "AttachmentRef": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sizeBytes": {
+      "type": "number"
+     },
+     "isImage": {
+      "type": "boolean"
+     },
+     "media": {
+      "type": "string",
+      "enum": [
+       "audio",
+       "video"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "isImage",
+     "name",
+     "sizeBytes"
+    ]
+   },
    "AttachmentResponse": {
     "type": "object",
     "properties": {
@@ -12071,6 +15738,13 @@
      },
      "isImage": {
       "type": "boolean"
+     },
+     "media": {
+      "type": "string",
+      "enum": [
+       "audio",
+       "video"
+      ]
      }
     },
     "required": [
@@ -12466,6 +16140,25 @@
      "unreadCount"
     ]
    },
+   "CustomEmojiResponse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "canDelete": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "canDelete",
+     "id",
+     "name"
+    ]
+   },
    "DepartmentResponse": {
     "type": "object",
     "properties": {
@@ -12494,6 +16187,120 @@
      "id",
      "memberCount",
      "name"
+    ]
+   },
+   "DocumentResponse": {
+    "type": "object",
+    "properties": {
+     "content": {
+      "$ref": "#/components/schemas/RichNode"
+     },
+     "version": {
+      "type": "number"
+     },
+     "canEdit": {
+      "type": "boolean"
+     },
+     "canDelete": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "conversationId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "updatedAt": {
+      "type": "string"
+     },
+     "updatedBy": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "canDelete",
+     "canEdit",
+     "content",
+     "conversationId",
+     "id",
+     "title",
+     "updatedAt",
+     "updatedBy",
+     "version"
+    ]
+   },
+   "DocumentSummary": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "conversationId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "updatedAt": {
+      "type": "string"
+     },
+     "updatedBy": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "conversationId",
+     "id",
+     "title",
+     "updatedAt",
+     "updatedBy"
+    ]
+   },
+   "DraftResponse": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string"
+     },
+     "threadRootId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "content": {
+      "$ref": "#/components/schemas/RichNode"
+     },
+     "updatedAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "content",
+     "conversationId",
+     "threadRootId",
+     "updatedAt"
     ]
    },
    "Error": {
@@ -12557,6 +16364,36 @@
      "name",
      "sizeBytes",
      "uploader"
+    ]
+   },
+   "IncomingWebhookResponse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "createdAt": {
+      "type": "string"
+     },
+     "lastUsedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "createdAt",
+     "id",
+     "lastUsedAt",
+     "name"
     ]
    },
    "InvitationResponse": {
@@ -12671,6 +16508,43 @@
      "color",
      "id",
      "name"
+    ]
+   },
+   "LinkPreview": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "site": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "description",
+     "site",
+     "title",
+     "url"
     ]
    },
    "LoginEventResponse": {
@@ -12967,6 +16841,26 @@
        }
       ]
      },
+     "statusEmoji": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "expiresAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "department": {
       "anyOf": [
        {
@@ -13021,6 +16915,7 @@
      "department",
      "email",
      "employeeId",
+     "expiresAt",
      "fullName",
      "hasAvatar",
      "id",
@@ -13030,6 +16925,7 @@
      "presence",
      "roles",
      "status",
+     "statusEmoji",
      "timeZone",
      "userId",
      "workLocation"
@@ -13116,6 +17012,16 @@
           "type": "null"
          }
         ]
+       },
+       "statusEmoji": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
        }
       },
       "required": [
@@ -13130,6 +17036,7 @@
        "locale",
        "phone",
        "status",
+       "statusEmoji",
        "timeZone",
        "twoFactorEnabled",
        "updatedAt"
@@ -13245,28 +17152,63 @@
      "attachments": {
       "type": "array",
       "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "sizeBytes": {
-         "type": "number"
-        },
-        "isImage": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "id",
-        "isImage",
-        "name",
-        "sizeBytes"
-       ]
+       "$ref": "#/components/schemas/AttachmentRef"
       }
+     },
+     "botName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "linkPreviews": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LinkPreview"
+      }
+     },
+     "poll": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PollResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "forwardedFrom": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "sender": {
+          "type": "string"
+         },
+         "conversation": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "conversation",
+         "sender"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "editedAt": {
       "anyOf": [
@@ -13294,15 +17236,19 @@
     },
     "required": [
      "attachments",
+     "botName",
      "clientMessageId",
      "content",
      "conversationId",
      "createdAt",
      "deletedAt",
      "editedAt",
+     "forwardedFrom",
      "id",
      "lastReplyAt",
+     "linkPreviews",
      "pinned",
+     "poll",
      "reactions",
      "replyCount",
      "sender",
@@ -13868,6 +17814,47 @@
      "verified"
     ]
    },
+   "PollResponse": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string"
+     },
+     "multiple": {
+      "type": "boolean"
+     },
+     "closed": {
+      "type": "boolean"
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string"
+        },
+        "memberIds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "memberIds",
+        "text"
+       ]
+      }
+     }
+    },
+    "required": [
+     "closed",
+     "multiple",
+     "options",
+     "question"
+    ]
+   },
    "ProjectResponse": {
     "type": "object",
     "properties": {
@@ -14119,6 +18106,54 @@
      "pushAvailable"
     ]
    },
+   "ReminderResponse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "messageId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "preview": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "remindAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "messageId",
+     "note",
+     "preview",
+     "remindAt"
+    ]
+   },
    "RichNode": {
     "type": "object",
     "properties": {
@@ -14307,6 +18342,40 @@
      "url"
     ]
    },
+   "ScheduledMessageResponse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "conversationId": {
+      "type": "string"
+     },
+     "content": {
+      "$ref": "#/components/schemas/RichNode"
+     },
+     "sendAt": {
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "content",
+     "conversationId",
+     "error",
+     "id",
+     "sendAt"
+    ]
+   },
    "SearchResponse": {
     "type": "object",
     "properties": {
@@ -14390,28 +18459,63 @@
         "attachments": {
          "type": "array",
          "items": {
-          "type": "object",
-          "properties": {
-           "id": {
-            "type": "string"
-           },
-           "name": {
-            "type": "string"
-           },
-           "sizeBytes": {
-            "type": "number"
-           },
-           "isImage": {
-            "type": "boolean"
-           }
-          },
-          "required": [
-           "id",
-           "isImage",
-           "name",
-           "sizeBytes"
-          ]
+          "$ref": "#/components/schemas/AttachmentRef"
          }
+        },
+        "botName": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "linkPreviews": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LinkPreview"
+         }
+        },
+        "poll": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/PollResponse"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "forwardedFrom": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "sender": {
+             "type": "string"
+            },
+            "conversation": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "conversation",
+            "sender"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
         },
         "editedAt": {
          "anyOf": [
@@ -14442,6 +18546,7 @@
        },
        "required": [
         "attachments",
+        "botName",
         "clientMessageId",
         "content",
         "conversationId",
@@ -14449,9 +18554,12 @@
         "createdAt",
         "deletedAt",
         "editedAt",
+        "forwardedFrom",
         "id",
         "lastReplyAt",
+        "linkPreviews",
         "pinned",
+        "poll",
         "reactions",
         "replyCount",
         "sender",

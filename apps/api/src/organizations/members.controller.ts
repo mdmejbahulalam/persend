@@ -1,4 +1,5 @@
 import { memberListQuery } from "@persend/shared";
+import { liveStatus } from "../messaging/messaging.service.js";
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Put, Query, Res, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Database, Prisma } from "@persend/database";
@@ -35,7 +36,9 @@ const present = (m: Row): MemberResponse => {
     jobTitle: m.jobTitle, employeeId: m.employeeId, workLocation: m.workLocation, hasAvatar: profile.avatarKey !== null,
     phone: profile.phone, timeZone: profile.timeZone, about: profile.about,
     presence: (m.user.presence?.status === "OFFLINE" ? null : m.user.presence?.status) ?? null,
-    customText: m.user.presence?.customText ?? null,
+    customText: liveStatus(m.user.presence)?.customText ?? null,
+    statusEmoji: liveStatus(m.user.presence)?.emoji ?? null,
+    expiresAt: m.expiresAt?.toISOString() ?? null,
     department: department ? { id: department.id, name: department.name } : null,
     roles: m.memberRoles.map(({ role }) => ({ id: role.id, key: role.key, name: role.name })),
     joinedAt: m.joinedAt.toISOString(),

@@ -63,7 +63,15 @@ import { SsoController } from "./security/sso.controller.js";
 import { TwoFactorController } from "./security/two-factor.controller.js";
 import { TwoFactorService } from "./security/two-factor.service.js";
 import { localStorage } from "./providers/storage.js";
-import { DATABASE, DNS, ENV, PUSH, MAILER, MEETINGS, PAYMENTS, REDIS, STORAGE } from "./tokens.js";
+import { safeFetch, type SafeFetch } from "./common/safe-fetch.js";
+import { AccessController, HooksController, ScimController } from "./collaboration/access.controller.js";
+import { ContentController } from "./collaboration/content.controller.js";
+import { PersonalController } from "./collaboration/personal.controller.js";
+import { SchedulerService } from "./collaboration/scheduler.service.js";
+import { WorkflowsService } from "./collaboration/workflows.service.js";
+import { LinkPreviewService } from "./messaging/link-preview.service.js";
+import { PostingService } from "./messaging/posting.service.js";
+import { DATABASE, DNS, LINK_FETCH, ENV, PUSH, MAILER, MEETINGS, PAYMENTS, REDIS, STORAGE } from "./tokens.js";
 
 const dataDir = fileURLToPath(new URL("../../../.data", import.meta.url));
 
@@ -73,6 +81,7 @@ export interface Overrides {
   payments?: PaymentProvider | null;
   resolveTxt?: ResolveTxt;
   push?: PushProvider | null;
+  linkFetch?: SafeFetch;
 }
 
 @Global()
@@ -92,6 +101,7 @@ class InfrastructureModule implements OnApplicationShutdown {
         { provide: PAYMENTS, useValue: overrides.payments === undefined ? stripePayments(env) : overrides.payments },
         { provide: PUSH, useValue: overrides.push === undefined ? fcmPush(env) : overrides.push },
         { provide: DNS, useValue: overrides.resolveTxt ?? resolveTxt },
+        { provide: LINK_FETCH, useValue: overrides.linkFetch ?? safeFetch(env) },
         { provide: MAILER, useValue: overrides.mailer ?? createMailer(env, `${dataDir}/outbox.jsonl`) },
         { provide: STORAGE, useValue: localStorage(env.UPLOAD_DIR ?? `${dataDir}/uploads`) },
         { provide: DATABASE, useFactory: () => createDatabase(env.DATABASE_URL) },
@@ -105,7 +115,7 @@ class InfrastructureModule implements OnApplicationShutdown {
           },
         },
       ],
-      exports: [ENV, DATABASE, REDIS, MAILER, STORAGE, MEETINGS, PAYMENTS, DNS, PUSH],
+      exports: [ENV, DATABASE, REDIS, MAILER, STORAGE, MEETINGS, PAYMENTS, DNS, PUSH, LINK_FETCH],
     };
   }
 
@@ -128,10 +138,12 @@ class AppModule implements OnModuleInit {
         MembersController, RolesController, DepartmentsController, InvitationsController, InvitationAcceptController,
         ConversationsController, MessagesController,
         NotificationsController, TeamsController, FilesController, SavedController, AnnouncementsController, SearchController, ProjectsController, TasksController, MeetingsController, BillingController, BillingPublicController, PlatformController, TwoFactorController, SsoController, SecurityController, ExportController, IntegrationsController, ExternalController, TokenController, DeviceController, ContractController,
+        PersonalController, ContentController, AccessController, HooksController, ScimController,
       ],
       providers: [
         AuthService, OrganizationsService, OrganizationGuard, MessagingService, RealtimeService,
         NotificationsService, FilesService, AnnouncementsService, ProjectsService, MeetingsService, Entitlements, PlatformGuard, TwoFactorService, RetentionService, WebhooksService, ApiKeyGuard, PushService,
+        LinkPreviewService, PostingService, WorkflowsService, SchedulerService,
         // Order matters: throttle, then reject forged requests, then authenticate.
         { provide: APP_GUARD, useClass: RateLimitGuard },
         { provide: APP_GUARD, useClass: CsrfGuard },
@@ -161,6 +173,8 @@ export async function createApp(env: ServerEnv, overrides: Overrides = {}) {
     next();
   });
   app.use(cookieParser());
+  // Identity providers send SCIM with its own content type.
+  app.useBodyParser("json", { type: ["application/json", "application/scim+json"] });
   // In production the last hop is the web app, whose HTTPS load balancer appended the client address.
   // Anywhere else the header is client-controlled, so it is ignored.
   app.set("trust proxy", env.TRUST_PROXY_HOPS ?? (env.NODE_ENV === "production" ? 1 : 0));
@@ -175,6 +189,7 @@ export async function createApp(env: ServerEnv, overrides: Overrides = {}) {
   app.get(RetentionService).start();
   app.get(WebhooksService).start();
   app.get(MeetingsService).start();
+  app.get(SchedulerService).start();
 
   if (env.NODE_ENV !== "production") {
     const config = new DocumentBuilder().setTitle("PerSend API").setVersion("1").build();

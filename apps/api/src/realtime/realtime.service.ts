@@ -248,7 +248,7 @@ export class RealtimeService implements OnApplicationShutdown {
       where: { id: { in: [...active.keys()] } }, select: { id: true, user: { select: { presence: true } } },
     }));
     return new Map(manual.map(({ id, user }) => {
-      const chosen = user.presence?.status;
+      const chosen = user.presence && (!user.presence.expiresAt || user.presence.expiresAt > new Date()) ? user.presence.status : null;
       const state = chosen === "BUSY" || chosen === "DND" || chosen === "AWAY" ? chosen : active.get(id) ? "AVAILABLE" : "AWAY";
       return [id, state];
     }));

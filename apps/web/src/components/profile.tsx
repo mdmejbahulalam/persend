@@ -4,6 +4,7 @@ import { Alert, Avatar, Button } from "@persend/ui";
 import Link from "next/link";
 import { useLive } from "../lib/live";
 import { errorMessage } from "../lib/api";
+import { GuestAccess } from "./collaboration-settings";
 import { useStartConversation } from "./chat/dialogs";
 import { PRESENCE, useWorkspace } from "./workspace";
 
@@ -25,7 +26,7 @@ export function Profile({ member }: { member: MemberResponse }) {
         <div className="min-w-0">
           <p className="truncate text-[17px] font-semibold">{member.fullName}{self && " (you)"}</p>
           <p className="text-[13px] text-muted">{member.jobTitle ?? "No title yet"}</p>
-          {member.customText && <p className="text-[13px]">{member.customText}</p>}
+          {(member.statusEmoji || member.customText) && <p className="text-[13px]">{member.statusEmoji} {member.customText}</p>}
         </div>
       </div>
       {can("member.view") && can("message.send") && member.status === "ACTIVE" && !self && (
@@ -33,6 +34,7 @@ export function Profile({ member }: { member: MemberResponse }) {
       )}
       {self && <Link href={`/w/${org.slug}/account`} className="text-[13px] text-secondary">Edit your profile</Link>}
       {start.isError && <Alert>{errorMessage(start.error)}</Alert>}
+      {can("member.remove") && !self && member.roles.some((r) => r.name === "Guest") && <GuestAccess key={member.expiresAt} member={member} />}
       {member.about && <p className="text-[14px]">{member.about}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
         {rows.map(([term, value]) => (

@@ -67,12 +67,13 @@ export class NotificationsController {
           TASK_ASSIGNED: `${who} assigned you a task`,
           PROJECT_UPDATE: row.entityType === "task" ? `${who} commented on a task` : `${who} added you to a project`,
           MEETING_INVITE: `${who} invited you to a meeting`,
+          REMINDER: `Reminder${where}`,
         }[row.type as string] ?? "Notification";
         const task = row.entityType === "task" ? tasks.get(row.entityId) : undefined;
         const projectId = task?.projectId ?? (projects.has(row.entityId) ? row.entityId : undefined);
         return {
           id: row.id, type: row.type, actor, title,
-          preview: messageId ? (messages.get(messageId)?.slice(0, 160) ?? null) : (task?.title ?? projects.get(row.entityId) ?? meetings.get(row.entityId) ?? null),
+          preview: (row.data as { note?: string }).note ?? (messageId ? (messages.get(messageId)?.slice(0, 160) ?? null) : (task?.title ?? projects.get(row.entityId) ?? meetings.get(row.entityId) ?? null)),
           link: meetings.has(row.entityId) ? `/w/${slug}/meetings/${row.entityId}` : projectId ? `/w/${slug}/projects/${projectId}${task ? `?task=${task.id}` : ""}` : row.entityType === "announcement" ? `/w/${slug}/announcements` : conversation ? `/w/${slug}/c/${row.entityId}` : `/w/${slug}/activity`,
           readAt: row.readAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(),
         };

@@ -19,11 +19,14 @@ const forbidden: () => never = () => fail(403, "FORBIDDEN", "You don't have perm
 
 import { MeetingsService } from "../meetings/meetings.service.js";
 
+import { WorkflowsService } from "../collaboration/workflows.service.js";
+
 @ApiTags("conversations")
 @UseGuards(OrganizationGuard)
 @Controller("organizations/:organizationId")
 export class ConversationsController {
   constructor(
+    @Inject(WorkflowsService) private readonly workflows: WorkflowsService,
     @Inject(DATABASE) private readonly db: Database,
     @Inject(MessagingService) private readonly messaging: MessagingService,
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
@@ -184,14 +187,16 @@ export class ConversationsController {
   @Post("conversations/:conversationId/join") @HttpCode(204)
   async join(@Member() member: Membership, @Param("conversationId", ParseUUIDPipe) id: string) {
     const organizationId = member.organizationId;
-    await this.tenant(member, async (tx) => {
+    const joined = await this.tenant(member, async (tx) => {
       const row = await this.messaging.access(tx, member, id, { joinable: true });
-      if (row.conversationMembers[0]) return;
+      if (row.conversationMembers[0]) return false;
       if (row.channel?.archivedAt) fail(409, "ARCHIVED", "This channel is archived");
       await tx.conversationMember.create({ data: { organizationId, conversationId: id, memberId: member.memberId, lastReadSeq: row.lastSeq } });
+      return true;
     });
     await this.realtime.added(organizationId, id, [member.memberId]);
     this.realtime.toConversation(organizationId, id, "conversation:changed", { conversationId: id });
+    if (joined) await this.workflows.joined(organizationId, id, [member.memberId]);
   }
 
   @Post("conversations/:conversationId/members") @HttpCode(204)
@@ -207,15 +212,17 @@ export class ConversationsController {
       const anyoneMayAdd = row.channel.type === "PUBLIC" || row.channel.type === "PRIVATE" || row.channel.type === "ANNOUNCEMENT";
       if (!canManage && !(anyoneMayAdd && member.permissions.has("member.view"))) forbidden();
       const ids = await this.messaging.activeMembers(tx, body.memberIds);
+      const already = new Set((await tx.conversationMember.findMany({ where: { conversationId: id, memberId: { in: ids } } })).map((m) => m.memberId));
       await tx.conversationMember.createMany({
         data: ids.map((memberId) => ({ organizationId, conversationId: id, memberId, lastReadSeq: row.lastSeq })), skipDuplicates: true,
       });
       await audit(tx, { organizationId, actorUserId: auth.userId, action: "channel.members_added", targetType: "conversation", targetId: id, metadata: { memberIds: ids } });
-      return ids;
+      return { ids, joined: ids.filter((memberId) => !already.has(memberId)) };
     });
-    await this.realtime.added(organizationId, id, memberIds);
+    await this.realtime.added(organizationId, id, memberIds.ids);
     this.realtime.toConversation(organizationId, id, "conversation:changed", { conversationId: id });
-    await this.notifications.notify(organizationId, memberIds, { type: "CHANNEL_INVITE", actorId: member.memberId, entityType: "conversation", entityId: id });
+    await this.notifications.notify(organizationId, memberIds.ids, { type: "CHANNEL_INVITE", actorId: member.memberId, entityType: "conversation", entityId: id });
+    await this.workflows.joined(organizationId, id, memberIds.joined);
   }
 
   @Delete("conversations/:conversationId/members/:memberId") @HttpCode(204)

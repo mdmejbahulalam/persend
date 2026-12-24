@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiKeyResponse, SecurityResponse, WebhookResponse } from "@persend/shared";
 import { Alert, Button, Input, Loading } from "@persend/ui";
 import { useState } from "react";
+import { ScimCard } from "./collaboration-settings";
 import { api, errorMessage } from "../lib/api";
 import { useAction } from "../lib/queries";
 import { Card } from "./settings-tabs";
@@ -114,6 +115,7 @@ export function SecurityTab() {
             <Check label="Require single sign-on (owners can still use a password)" checked={shown.requireSso} onChange={(e) => choose({ ...shown, requireSso: e.target.checked })} />
           </Card>
           <SingleSignOn base={base} data={data} refresh={[key]} />
+          <ScimCard />
           <Retention base={base} data={data} refresh={[key]} />
         </>
       )}

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0 — 2026-12-25 — collaboration features
+### Added
+- Emoji picker and custom emoji; @channel, @here and team mentions; forwarding; polls; link previews.
+- Drafts, scheduled messages, reminders (the Later page) and slash commands.
+- Snippets, audio and video clips.
+- Status emoji with automatic clearing; a light, dark or follow-the-device choice.
+- Documents, workflows and incoming webhooks.
+- Guest access end dates and SCIM user provisioning.
+### Changed
+- Menus scroll when they are taller than the screen.
+### Migration
+- `20261229000000_collaboration_features`, `20261229000100_reminder_conversation`.
+
 ## 0.10.0
 
 - The product is now **PerSend**, with a new logo (brand files in `apps/web/public/brand`).

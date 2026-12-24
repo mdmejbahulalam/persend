@@ -1,29 +1,28 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import type { Database, Prisma, TenantTransaction } from "@persend/database";
-import { editMessageInput, messagesQuery, pinInput, reactionInput, sendMessageInput, type MessageResponse } from "@persend/shared";
+import type { Database, TenantTransaction } from "@persend/database";
+import { editMessageInput, forwardInput, messagesQuery, pinInput, pollInput, pollVoteInput, reactionInput, sendMessageInput, type MessageResponse, type RichNode } from "@persend/shared";
 import type { z } from "zod";
 import { OrganizationGuard } from "../common/guards.js";
 import { Auth, audit, type AuthContext, fail, Member, type Membership, Zod } from "../common/http.js";
 import { RealtimeService } from "../realtime/realtime.service.js";
 import { DATABASE } from "../tokens.js";
-import { NotificationsService } from "../workplace/notifications.service.js";
+import { WorkflowsService } from "../collaboration/workflows.service.js";
 import { messageInclude, MessagingService, presentMessage } from "./messaging.service.js";
-import { WebhooksService } from "../integrations/webhooks.service.js";
+import { json, PostingService, textDocument } from "./posting.service.js";
 
 const forbidden: () => never = () => fail(403, "FORBIDDEN", "You don't have permission to do that");
-const json = (value: unknown) => value as Prisma.InputJsonValue;
 
 @ApiTags("messages")
 @UseGuards(OrganizationGuard)
 @Controller("organizations/:organizationId")
 export class MessagesController {
   constructor(
-    @Inject(WebhooksService) private readonly webhooks: WebhooksService,
     @Inject(DATABASE) private readonly db: Database,
     @Inject(MessagingService) private readonly messaging: MessagingService,
     @Inject(RealtimeService) private readonly realtime: RealtimeService,
-    @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(PostingService) private readonly posting: PostingService,
+    @Inject(WorkflowsService) private readonly workflows: WorkflowsService,
   ) {}
 
   private tenant<T>(member: Membership, work: (tx: TenantTransaction) => Promise<T>) {
@@ -61,58 +60,67 @@ export class MessagesController {
   }
 
   @Post("conversations/:conversationId/messages")
-  async send(@Member() member: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string,
+  send(@Member() member: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string,
     @Body(new Zod(sendMessageInput)) body: z.output<typeof sendMessageInput>) {
-    const organizationId = member.organizationId;
-    const result = await this.tenant(member, async (tx) => {
-      const row = await this.messaging.access(tx, member, conversationId);
-      if (!this.messaging.rights(member, row).canPost) forbidden();
-      // Taking the sequence number first locks the conversation, so a retry cannot slip past the check below.
-      const { lastSeq } = await tx.conversation.update({ where: { id: conversationId }, data: { lastSeq: { increment: 1 }, lastMessageAt: new Date() } });
-      const repeat = await tx.message.findUnique({ where: { senderId_clientMessageId: { senderId: member.memberId, clientMessageId: body.clientMessageId } }, include: messageInclude });
-      if (repeat) {
-        if (repeat.conversationId !== conversationId) fail(409, "DUPLICATE", "That message was already sent");
-        await tx.conversation.update({ where: { id: conversationId }, data: { lastSeq: row.lastSeq, lastMessageAt: row.lastMessageAt } });
-        return { message: presentMessage(repeat), root: null, repeated: true, mentioned: [] as string[] };
-      }
-      const threadRootId = body.threadRootId ?? null;
-      if (threadRootId) {
-        const root = await tx.message.findFirst({ where: { id: threadRootId, conversationId, threadRootId: null, deletedAt: null } });
-        if (!root) fail(404, "NOT_FOUND", "Message not found");
-      }
-      const { content, text, hasLink, mentioned } = await this.messaging.resolveContent(tx, conversationId, body.content);
-      const created = await tx.message.create({
-        data: { organizationId, conversationId, seq: lastSeq, senderId: member.memberId, clientMessageId: body.clientMessageId, content: json(content), plainText: text, hasLink, threadRootId },
-      });
-      if (mentioned.length) {
-        await tx.messageMention.createMany({ data: mentioned.map((memberId) => ({ organizationId, messageId: created.id, type: "MEMBER" as const, memberId })) });
-      }
-      const fileIds = [...new Set(body.fileIds ?? [])];
-      if (fileIds.length) {
-        if (!member.permissions.has("file.upload")) forbidden();
-        // Only your own uploads can be attached; otherwise an id alone would hand out access.
-        const owned = await tx.file.count({ where: { id: { in: fileIds }, uploaderId: member.memberId, status: "READY", deletedAt: null } });
-        if (owned !== fileIds.length) fail(404, "NOT_FOUND", "File not found");
-        await tx.messageAttachment.createMany({ data: fileIds.map((fileId, position) => ({ organizationId, messageId: created.id, fileId, position })) });
-        await tx.fileShare.createMany({ data: fileIds.map((fileId) => ({ organizationId, fileId, conversationId, sharedById: member.memberId })) });
-        await tx.message.update({ where: { id: created.id }, data: { hasAttachment: true } });
-      }
-      if (threadRootId) {
-        await tx.messageThread.upsert({
-          where: { rootMessageId: threadRootId },
-          create: { organizationId, rootMessageId: threadRootId, replyCount: 1, lastReplyAt: created.createdAt, lastReplyById: member.memberId },
-          update: { replyCount: { increment: 1 }, lastReplyAt: created.createdAt, lastReplyById: member.memberId },
-        });
-      }
-      return { message: await this.load(tx, created.id), root: threadRootId ? await this.load(tx, threadRootId) : null, repeated: false, mentioned };
+    return this.posting.post(member, conversationId, body);
+  }
+
+  /** Copies a message the caller can read into a conversation they can post in, quoted and attributed. */
+  @Post("messages/:messageId/forward")
+  async forward(@Member() member: Membership, @Param("messageId", ParseUUIDPipe) messageId: string,
+    @Body(new Zod(forwardInput)) body: z.output<typeof forwardInput>) {
+    const source = await this.tenant(member, async (tx) => (await this.find(tx, member, messageId)).message);
+    if (source.deletedAt) fail(409, "DELETED", "That message was deleted");
+    const original = source.content as unknown as RichNode;
+    // Quoted words must not notify the people they named a second time.
+    const quiet = (node: RichNode): RichNode => node.type === "mention" ? { type: "text", text: `@${String(node.attrs?.label)}` }
+      : { ...node, ...(node.content && { content: node.content.map(quiet) }) };
+    const comment = body.comment ? textDocument(body.comment).content! : [];
+    const names = source.messageAttachments.map((a) => a.file.name);
+    const quoted = [...(source.plainText ? original.content ?? [] : []).map(quiet),
+      ...(names.length ? textDocument(`Attached: ${names.join(", ")}`).content! : [])];
+    return this.posting.post(member, body.conversationId, {
+      clientMessageId: body.clientMessageId, forwardedFromId: source.forwardedFromId ?? source.id,
+      content: { type: "doc", content: [...comment, { type: "blockquote", content: quoted.length ? quoted : [{ type: "paragraph" }] }] },
     });
-    if (!result.repeated) {
-      this.publish(member, "message:created", result.message);
-      if (result.root) this.publish(member, "message:updated", result.root);
-      await this.notifications.forMessage(member, result.message, result.mentioned);
-      await this.webhooks.emit(organizationId, "message.created", result.message.id);
-    }
-    return result.message;
+  }
+
+  @Post("conversations/:conversationId/polls")
+  poll(@Member() member: Membership, @Param("conversationId", ParseUUIDPipe) conversationId: string,
+    @Body(new Zod(pollInput)) body: z.output<typeof pollInput>) {
+    const { clientMessageId, ...poll } = body;
+    return this.posting.post(member, conversationId, { clientMessageId, poll, content: textDocument(`📊 ${poll.question}`) });
+  }
+
+  @Put("messages/:messageId/poll/vote") @HttpCode(204)
+  async vote(@Member() member: Membership, @Param("messageId", ParseUUIDPipe) messageId: string,
+    @Body(new Zod(pollVoteInput)) body: z.output<typeof pollVoteInput>) {
+    const updated = await this.tenant(member, async (tx) => {
+      const { message, conversation } = await this.find(tx, member, messageId);
+      const poll = message.poll;
+      if (message.deletedAt || !poll) fail(404, "NOT_FOUND", "Poll not found");
+      if (poll.closedAt || conversation.channel?.archivedAt || !member.permissions.has("message.send")) fail(409, "CLOSED", "This poll is closed");
+      if (body.option >= (poll.options as string[]).length) fail(404, "NOT_FOUND", "Choice not found");
+      const key = { messageId, memberId: member.memberId };
+      // With one choice, picking another moves the vote.
+      if (body.on && !poll.multiple) await tx.pollVote.deleteMany({ where: key });
+      if (body.on) await tx.pollVote.createMany({ data: [{ organizationId: member.organizationId, ...key, option: body.option }], skipDuplicates: true });
+      else await tx.pollVote.deleteMany({ where: { ...key, option: body.option } });
+      return this.load(tx, messageId);
+    });
+    this.publish(member, "message:updated", updated);
+  }
+
+  @Post("messages/:messageId/poll/close") @HttpCode(204)
+  async closePoll(@Member() member: Membership, @Param("messageId", ParseUUIDPipe) messageId: string) {
+    const updated = await this.tenant(member, async (tx) => {
+      const { message } = await this.find(tx, member, messageId);
+      if (message.deletedAt || !message.poll) fail(404, "NOT_FOUND", "Poll not found");
+      if (message.senderId !== member.memberId && !member.permissions.has("message.moderate")) forbidden();
+      await tx.poll.update({ where: { messageId }, data: { closedAt: message.poll.closedAt ?? new Date() } });
+      return this.load(tx, messageId);
+    });
+    this.publish(member, "message:updated", updated);
   }
 
   @Get("conversations/:conversationId/pins")
@@ -142,8 +150,8 @@ export class MessagesController {
       const { message, conversation } = await this.find(tx, member, messageId);
       if (message.senderId !== member.memberId || !this.messaging.rights(member, conversation).canPost) forbidden();
       if (message.deletedAt) fail(409, "DELETED", "That message was deleted");
-      const { content, text, hasLink, mentioned } = await this.messaging.resolveContent(tx, message.conversationId, body.content);
-      await tx.message.update({ where: { id: messageId }, data: { content: json(content), plainText: text, hasLink, editedAt: new Date() } });
+      const { content, text, hasLink, mentioned } = await this.messaging.resolveContent(tx, message.conversationId, body.content, (id) => this.realtime.isOnline(id));
+      await tx.message.update({ where: { id: messageId }, data: { content: json(content), plainText: text, hasLink, editedAt: new Date(), linkPreviews: [] } });
       await tx.messageMention.deleteMany({ where: { messageId } });
       if (mentioned.length) {
         await tx.messageMention.createMany({ data: mentioned.map((memberId) => ({ organizationId, messageId, type: "MEMBER" as const, memberId })) });
@@ -151,6 +159,7 @@ export class MessagesController {
       return this.load(tx, messageId);
     });
     this.publish(member, "message:updated", updated);
+    this.posting.preview(member.organizationId, messageId, updated.content!);
     return updated;
   }
 
@@ -162,7 +171,8 @@ export class MessagesController {
       if (!own && !member.permissions.has("message.moderate")) forbidden();
       if (message.deletedAt) return [];
       // The words are erased, not just hidden; the row stays so replies and ordering survive.
-      await tx.message.update({ where: { id: messageId }, data: { deletedAt: new Date(), content: {}, plainText: "", hasLink: false } });
+      await tx.message.update({ where: { id: messageId }, data: { deletedAt: new Date(), content: {}, plainText: "", hasLink: false, linkPreviews: [] } });
+      await tx.poll.deleteMany({ where: { messageId } });
       await tx.messageMention.deleteMany({ where: { messageId } });
       await tx.messageReaction.deleteMany({ where: { messageId } });
       await tx.messagePin.deleteMany({ where: { messageId } });
@@ -191,12 +201,16 @@ export class MessagesController {
     const updated = await this.tenant(member, async (tx) => {
       const { message, conversation } = await this.find(tx, member, messageId);
       if (message.deletedAt || conversation.channel?.archivedAt || !member.permissions.has("message.send")) forbidden();
+      if (body.on && body.emoji.startsWith(":") && !(await tx.customEmoji.count({ where: { name: body.emoji.slice(1, -1) } }))) {
+        fail(404, "NOT_FOUND", "Emoji not found");
+      }
       const key = { messageId, memberId: member.memberId, emoji: body.emoji };
       if (body.on) await tx.messageReaction.createMany({ data: [{ organizationId: member.organizationId, ...key }], skipDuplicates: true });
       else await tx.messageReaction.deleteMany({ where: key });
       return this.load(tx, messageId);
     });
     this.publish(member, "message:updated", updated);
+    if (body.on) await this.workflows.reacted(member, updated.conversationId, body.emoji);
   }
 
   @Put("messages/:messageId/pin") @HttpCode(204)

@@ -28,7 +28,7 @@ export function ThreadPanel({ conversationId, rootId, people, canPost }: { conve
       {replies.map((m) => <Message key={m.id} message={m} {...props(m.id)} />)}
       <Pending items={pending} />
       {canPost && !root.deletedAt && (
-        <div className="mt-2"><Composer label="Reply in thread" people={people} autoFocus onSubmit={(content, files) => send(conversationId, content, files, rootId)} /></div>
+        <div className="mt-2"><Composer conversationId={conversationId} threadRootId={rootId} label="Reply in thread" people={people} autoFocus onSubmit={(content, files) => send(conversationId, content, files, rootId)} /></div>
       )}
     </div>
   );

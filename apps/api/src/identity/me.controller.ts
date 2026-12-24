@@ -14,6 +14,8 @@ import { AuthService } from "./auth.service.js";
 
 export const uploadLimits = { limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } };
 
+import { liveStatus } from "../messaging/messaging.service.js";
+
 @ApiTags("me")
 @Controller("me")
 export class MeController {
@@ -42,8 +44,9 @@ export class MeController {
         id: user.id, email: user.email, emailVerified: user.emailVerifiedAt !== null, isPlatformAdmin: user.isPlatformAdmin, twoFactorEnabled: user.twoFactorEnabledAt !== null,
         fullName: profile.fullName, phone: profile.phone, timeZone: profile.timeZone, locale: profile.locale,
         about: profile.about, hasAvatar: profile.avatarKey !== null, updatedAt: profile.updatedAt.toISOString(),
-        status: (user.presence?.status === "OFFLINE" ? null : user.presence?.status) ?? null,
-        customText: user.presence?.customText ?? null,
+        status: ((s) => (s === "OFFLINE" || !s ? null : s))(liveStatus(user.presence)?.status),
+        customText: liveStatus(user.presence)?.customText ?? null,
+        statusEmoji: liveStatus(user.presence)?.emoji ?? null,
       },
       organizations: user.members.map(({ organization: o }) => ({ id: o.id, name: o.name, slug: o.slug, hasLogo: o.logoKey !== null })),
     };
@@ -56,7 +59,10 @@ export class MeController {
 
   @Put("status") @HttpCode(204)
   async status(@Auth() auth: AuthContext, @Body(new Zod(statusInput)) body: z.output<typeof statusInput>) {
-    const data = { status: body.status, customText: body.customText ?? null };
+    const data = {
+      status: body.status, customText: body.customText ?? null, emoji: body.emoji ?? null,
+      expiresAt: body.clearAfterMinutes ? new Date(Date.now() + body.clearAfterMinutes * 60_000) : null,
+    };
     await this.db.platform.userStatusState.upsert({ where: { userId: auth.userId }, create: { userId: auth.userId, ...data }, update: data });
     await this.realtime.statusChanged(auth.userId);
   }

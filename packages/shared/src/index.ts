@@ -3,6 +3,7 @@ export * from "./permissions.js";
 export * from "./realtime.js";
 export * from "./contracts.js";
 export * from "./messaging.js";
+export * from "./collaboration.js";
 export * from "./workplace.js";
 export * from "./projects.js";
 export * from "./meetings.js";

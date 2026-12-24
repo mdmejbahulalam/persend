@@ -90,7 +90,7 @@ export interface FileResponse {
   createdAt: string;
   canDelete: boolean;
 }
-export interface AttachmentResponse { id: string; name: string; sizeBytes: number; isImage: boolean }
+export interface AttachmentResponse { id: string; name: string; sizeBytes: number; isImage: boolean; media?: "audio" | "video" }
 export interface SavedItemResponse {
   id: string;
   type: "MESSAGE" | "FILE" | "LINK" | "NOTE";

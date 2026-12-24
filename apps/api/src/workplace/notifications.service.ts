@@ -13,7 +13,7 @@ interface Event {
   actorId: string | null;
   entityType: "conversation" | "announcement" | "project" | "task" | "meeting";
   entityId: string;
-  data?: { messageId?: string };
+  data?: { messageId?: string; note?: string };
 }
 
 /** Whether `now` falls in a daily quiet period, which may run past midnight. */
@@ -30,7 +30,7 @@ export function inQuietHours(start: string | null, end: string | null, timeZone:
 
 const EMAILED = new Set<NotificationType>(["MENTION", "DIRECT_MESSAGE", "ANNOUNCEMENT", "MEETING_INVITE"]);
 const SUBJECT: Partial<Record<NotificationType, string>> = {
-  MENTION: "You were mentioned", DIRECT_MESSAGE: "You have a direct message", ANNOUNCEMENT: "New announcement", MEETING_INVITE: "Meeting invitation",
+  MENTION: "You were mentioned", DIRECT_MESSAGE: "You have a direct message", ANNOUNCEMENT: "New announcement", MEETING_INVITE: "Meeting invitation", REMINDER: "Reminder",
 };
 
 @Injectable()

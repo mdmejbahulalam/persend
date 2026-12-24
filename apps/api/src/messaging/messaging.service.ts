@@ -1,8 +1,9 @@
 // Who may see and change a conversation, and how rows become responses. Every messaging route goes through here.
 import { Inject, Injectable } from "@nestjs/common";
 import type { Database, Prisma, TenantTransaction } from "@persend/database";
-import { type ConversationResponse, type MessageResponse, plainText, type RichNode, type ChannelColor } from "@persend/shared";
+import { BROADCAST_MENTIONS, type ChannelColor, type ConversationResponse, type LinkPreview, type MessageResponse, plainText, type RichNode } from "@persend/shared";
 import { fail, type Membership } from "../common/http.js";
+import type { Permission } from "@persend/shared";
 import { DATABASE } from "../tokens.js";
 import { DEFAULT_CHANNEL } from "./channels.js";
 
@@ -12,8 +13,15 @@ export const person = (m: PersonRow) => ({ id: m.id, name: m.user.profile?.fullN
 
 /** Raster images are identified from their bytes at upload, so they are safe to show inline. */
 export const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
-export const attachment = (f: { id: string; name: string; mimeType: string; sizeBytes: bigint }) =>
-  ({ id: f.id, name: f.name, sizeBytes: Number(f.sizeBytes), isImage: IMAGE_TYPES.has(f.mimeType) });
+export const attachment = (f: { id: string; name: string; mimeType: string; sizeBytes: bigint }) => ({
+  id: f.id, name: f.name, sizeBytes: Number(f.sizeBytes), isImage: IMAGE_TYPES.has(f.mimeType),
+  ...(f.mimeType.startsWith("audio/") && { media: "audio" as const }),
+  ...(f.mimeType.startsWith("video/") && { media: "video" as const }),
+});
+
+/** A status that has run out reads as no status, whether or not it has been cleared yet. */
+export const liveStatus = <T extends { expiresAt: Date | null }>(state: T | null | undefined) =>
+  state && (!state.expiresAt || state.expiresAt > new Date()) ? state : null;
 
 export const messageInclude = {
   sender: { select: personSelect },
@@ -21,6 +29,8 @@ export const messageInclude = {
   messagePins: true,
   messageAttachments: { include: { file: true }, orderBy: { position: "asc" } },
   messageThread: true,
+  poll: { include: { votes: { orderBy: { createdAt: "asc" } } } },
+  forwardedFrom: { select: { sender: { select: personSelect }, conversation: { select: { channel: { select: { name: true, type: true } } } } } },
 } satisfies Prisma.MessageInclude;
 type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
@@ -28,6 +38,7 @@ export function presentMessage(m: MessageRow): MessageResponse {
   const reactions = new Map<string, string[]>();
   for (const r of m.messageReactions) reactions.set(r.emoji, [...(reactions.get(r.emoji) ?? []), r.memberId]);
   const deleted = m.deletedAt !== null;
+  const source = m.forwardedFrom;
   return {
     id: m.id, conversationId: m.conversationId, seq: Number(m.seq), sender: person(m.sender), clientMessageId: m.clientMessageId,
     content: deleted ? null : (m.content as unknown as RichNode),
@@ -40,6 +51,17 @@ export function presentMessage(m: MessageRow): MessageResponse {
     editedAt: m.editedAt?.toISOString() ?? null,
     deletedAt: m.deletedAt?.toISOString() ?? null,
     createdAt: m.createdAt.toISOString(),
+    botName: m.botName,
+    linkPreviews: deleted ? [] : ((m.linkPreviews as LinkPreview[] | null) ?? []),
+    poll: deleted || !m.poll ? null : {
+      question: m.poll.question, multiple: m.poll.multiple, closed: m.poll.closedAt !== null,
+      options: (m.poll.options as string[]).map((text, i) => ({ text, memberIds: m.poll!.votes.filter((v) => v.option === i).map((v) => v.memberId) })),
+    },
+    // Only public channels are named: a forward must not reveal that a private one exists.
+    forwardedFrom: deleted || !source ? null : {
+      sender: person(source.sender).name,
+      conversation: source.conversation.channel && ["PUBLIC", "ANNOUNCEMENT"].includes(source.conversation.channel.type) ? source.conversation.channel.name : null,
+    },
   };
 }
 
@@ -164,24 +186,46 @@ export class MessagingService {
     return unique;
   }
 
+  /** What this person may do, read fresh for work done on their behalf later. Null once they have left. */
+  async membership(tx: TenantTransaction, organizationId: string, memberId: string): Promise<Membership | null> {
+    const member = await tx.organizationMember.findUnique({
+      where: { id: memberId }, include: { memberRoles: { include: { role: { include: { rolePermissions: true } } } } },
+    });
+    if (!member || member.status !== "ACTIVE" || (member.expiresAt && member.expiresAt < new Date())) return null;
+    return {
+      organizationId, memberId,
+      roles: member.memberRoles.map((m) => m.role.key),
+      permissions: new Set(member.memberRoles.flatMap((m) => m.role.rolePermissions.map((p) => p.permissionKey as Permission))),
+    };
+  }
+
   /**
    * Replaces mention labels with real names, so a mention cannot claim to be someone else,
-   * and returns which conversation members were mentioned.
+   * and returns which conversation members were mentioned: by name, by team, or as everyone.
    */
-  async resolveContent(tx: TenantTransaction, conversationId: string, doc: RichNode) {
+  async resolveContent(tx: TenantTransaction, conversationId: string, doc: RichNode, online?: (memberId: string) => Promise<boolean>) {
     const nodes: RichNode[] = [];
     const walk = (node: RichNode) => (node.type === "mention" ? void nodes.push(node) : node.content?.forEach(walk));
     walk(doc);
-    const ids = [...new Set(nodes.map((n) => String(n.attrs!.id)))];
+    const broadcast = new Set(nodes.map((n) => String(n.attrs!.id)).filter((id) => (BROADCAST_MENTIONS as readonly string[]).includes(id)));
+    const ids = [...new Set(nodes.map((n) => String(n.attrs!.id)).filter((id) => !broadcast.has(id)))];
     const members = ids.length ? await tx.organizationMember.findMany({ where: { id: { in: ids } }, select: personSelect }) : [];
-    const names = new Map(members.map((m) => [m.id, person(m).name]));
+    const teams = ids.length ? await tx.team.findMany({ where: { id: { in: ids }, deletedAt: null }, include: { teamMembers: true } }) : [];
+    const names = new Map([...members.map((m) => [m.id, person(m).name] as const), ...teams.map((team) => [team.id, team.name] as const)]);
     for (const node of nodes) {
-      const name = names.get(String(node.attrs!.id));
+      const id = String(node.attrs!.id);
+      const name = broadcast.has(id) ? id : names.get(id);
       if (name) node.attrs!.label = name;
       else Object.assign(node, { type: "text", text: `@${String(node.attrs!.label)}`, attrs: undefined });
     }
-    const present = ids.length ? await tx.conversationMember.findMany({ where: { conversationId, memberId: { in: ids } } }) : [];
+    const named = [...members.map((m) => m.id), ...teams.flatMap((team) => team.teamMembers.map((m) => m.memberId))];
+    const present = named.length || broadcast.size
+      ? await tx.conversationMember.findMany({ where: { conversationId, ...(!broadcast.size && { memberId: { in: named } }) } }) : [];
+    const mentioned = new Set(present.filter((p) => named.includes(p.memberId) || broadcast.has("channel")).map((p) => p.memberId));
+    if (broadcast.has("here") && online) {
+      for (const p of present) if (await online(p.memberId)) mentioned.add(p.memberId);
+    }
     const text = plainText(doc).trim();
-    return { content: doc, text, hasLink: /https?:\/\//i.test(text), mentioned: present.map((p) => p.memberId) };
+    return { content: doc, text, hasLink: /https?:\/\//i.test(text), mentioned: [...mentioned] };
   }
 }

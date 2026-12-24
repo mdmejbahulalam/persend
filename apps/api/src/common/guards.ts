@@ -143,7 +143,7 @@ export class OrganizationGuard implements CanActivate {
         include: { organization: { include: { settings: true } }, memberRoles: { include: { role: { include: { rolePermissions: true } } } } },
       }),
     );
-    if (!member || member.status !== "ACTIVE" || member.organization.status !== "ACTIVE") notFound();
+    if (!member || member.status !== "ACTIVE" || member.organization.status !== "ACTIVE" || (member.expiresAt && member.expiresAt < new Date())) notFound();
 
     const blocked = policyBlock(organizationId, member.organization.settings?.security, req.auth!, member.memberRoles.map((m) => m.role.key));
     if (blocked) fail(403, blocked.code, blocked.message);

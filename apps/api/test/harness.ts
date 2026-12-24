@@ -71,6 +71,8 @@ export async function startHarness(overrides: Overrides = {}) {
 
   return {
     base, db, mails, start, tokenFor, person, organization,
+    /** The first server, for tests that drive its background work directly. */
+    app: apps[0]!,
     async stop() {
       for (const app of apps) await app.close();
       await db.disconnect();

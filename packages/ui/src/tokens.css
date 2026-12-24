@@ -16,10 +16,10 @@
   --danger: #dc2626;
 }
 
+/* Dark follows the device unless the person has chosen light or dark in the app. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     /* Native controls and scrollbars follow the theme instead of staying white. */
-    color-scheme: dark;
     --background: #111318;
     --surface: #20242d;
     --sidebar: #171a21;
@@ -35,4 +35,21 @@
     --warning-text: #fbbf24;
     --danger: #f87171;
   }
+}
+
+:root[data-theme="dark"] {
+  --background: #111318;
+  --surface: #20242d;
+  --sidebar: #171a21;
+  --text: #f3f4f6;
+  --muted: #a1a1aa;
+  --border: #2e3440;
+  --primary: #818cf8;
+  --on-primary: #111318;
+  --secondary: #60a5fa;
+  --accent: #22d3ee;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --warning-text: #fbbf24;
+  --danger: #f87171;
 }

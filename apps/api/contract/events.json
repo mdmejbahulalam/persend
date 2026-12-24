@@ -518,6 +518,36 @@
     "prefix"
    ]
   },
+  "AttachmentRef": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "sizeBytes": {
+     "type": "number"
+    },
+    "isImage": {
+     "type": "boolean"
+    },
+    "media": {
+     "type": "string",
+     "enum": [
+      "audio",
+      "video"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "isImage",
+    "name",
+    "sizeBytes"
+   ]
+  },
   "AttachmentResponse": {
    "type": "object",
    "properties": {
@@ -532,6 +562,13 @@
     },
     "isImage": {
      "type": "boolean"
+    },
+    "media": {
+     "type": "string",
+     "enum": [
+      "audio",
+      "video"
+     ]
     }
    },
    "required": [
@@ -927,6 +964,25 @@
     "unreadCount"
    ]
   },
+  "CustomEmojiResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "canDelete": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "canDelete",
+    "id",
+    "name"
+   ]
+  },
   "DepartmentResponse": {
    "type": "object",
    "properties": {
@@ -955,6 +1011,120 @@
     "id",
     "memberCount",
     "name"
+   ]
+  },
+  "DocumentResponse": {
+   "type": "object",
+   "properties": {
+    "content": {
+     "$ref": "#/components/schemas/RichNode"
+    },
+    "version": {
+     "type": "number"
+    },
+    "canEdit": {
+     "type": "boolean"
+    },
+    "canDelete": {
+     "type": "boolean"
+    },
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "conversationId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "updatedAt": {
+     "type": "string"
+    },
+    "updatedBy": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "canDelete",
+    "canEdit",
+    "content",
+    "conversationId",
+    "id",
+    "title",
+    "updatedAt",
+    "updatedBy",
+    "version"
+   ]
+  },
+  "DocumentSummary": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "conversationId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "updatedAt": {
+     "type": "string"
+    },
+    "updatedBy": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "conversationId",
+    "id",
+    "title",
+    "updatedAt",
+    "updatedBy"
+   ]
+  },
+  "DraftResponse": {
+   "type": "object",
+   "properties": {
+    "conversationId": {
+     "type": "string"
+    },
+    "threadRootId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "content": {
+     "$ref": "#/components/schemas/RichNode"
+    },
+    "updatedAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "content",
+    "conversationId",
+    "threadRootId",
+    "updatedAt"
    ]
   },
   "Error": {
@@ -1018,6 +1188,36 @@
     "name",
     "sizeBytes",
     "uploader"
+   ]
+  },
+  "IncomingWebhookResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "createdAt": {
+     "type": "string"
+    },
+    "lastUsedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "createdAt",
+    "id",
+    "lastUsedAt",
+    "name"
    ]
   },
   "InvitationResponse": {
@@ -1132,6 +1332,43 @@
     "color",
     "id",
     "name"
+   ]
+  },
+  "LinkPreview": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "site": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "description",
+    "site",
+    "title",
+    "url"
    ]
   },
   "LoginEventResponse": {
@@ -1428,6 +1665,26 @@
       }
      ]
     },
+    "statusEmoji": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "expiresAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "department": {
      "anyOf": [
       {
@@ -1482,6 +1739,7 @@
     "department",
     "email",
     "employeeId",
+    "expiresAt",
     "fullName",
     "hasAvatar",
     "id",
@@ -1491,6 +1749,7 @@
     "presence",
     "roles",
     "status",
+    "statusEmoji",
     "timeZone",
     "userId",
     "workLocation"
@@ -1577,6 +1836,16 @@
          "type": "null"
         }
        ]
+      },
+      "statusEmoji": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
       }
      },
      "required": [
@@ -1591,6 +1860,7 @@
       "locale",
       "phone",
       "status",
+      "statusEmoji",
       "timeZone",
       "twoFactorEnabled",
       "updatedAt"
@@ -1706,28 +1976,63 @@
     "attachments": {
      "type": "array",
      "items": {
-      "type": "object",
-      "properties": {
-       "id": {
-        "type": "string"
-       },
-       "name": {
-        "type": "string"
-       },
-       "sizeBytes": {
-        "type": "number"
-       },
-       "isImage": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "id",
-       "isImage",
-       "name",
-       "sizeBytes"
-      ]
+      "$ref": "#/components/schemas/AttachmentRef"
      }
+    },
+    "botName": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "linkPreviews": {
+     "type": "array",
+     "items": {
+      "$ref": "#/components/schemas/LinkPreview"
+     }
+    },
+    "poll": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/PollResponse"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "forwardedFrom": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "sender": {
+         "type": "string"
+        },
+        "conversation": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "conversation",
+        "sender"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
     },
     "editedAt": {
      "anyOf": [
@@ -1755,15 +2060,19 @@
    },
    "required": [
     "attachments",
+    "botName",
     "clientMessageId",
     "content",
     "conversationId",
     "createdAt",
     "deletedAt",
     "editedAt",
+    "forwardedFrom",
     "id",
     "lastReplyAt",
+    "linkPreviews",
     "pinned",
+    "poll",
     "reactions",
     "replyCount",
     "sender",
@@ -2329,6 +2638,47 @@
     "verified"
    ]
   },
+  "PollResponse": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "type": "string"
+    },
+    "multiple": {
+     "type": "boolean"
+    },
+    "closed": {
+     "type": "boolean"
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "memberIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "memberIds",
+       "text"
+      ]
+     }
+    }
+   },
+   "required": [
+    "closed",
+    "multiple",
+    "options",
+    "question"
+   ]
+  },
   "ProjectResponse": {
    "type": "object",
    "properties": {
@@ -2580,6 +2930,54 @@
     "pushAvailable"
    ]
   },
+  "ReminderResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "messageId": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "preview": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "remindAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "messageId",
+    "note",
+    "preview",
+    "remindAt"
+   ]
+  },
   "RichNode": {
    "type": "object",
    "properties": {
@@ -2768,6 +3166,40 @@
     "url"
    ]
   },
+  "ScheduledMessageResponse": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "conversationId": {
+     "type": "string"
+    },
+    "content": {
+     "$ref": "#/components/schemas/RichNode"
+    },
+    "sendAt": {
+     "type": "string"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "content",
+    "conversationId",
+    "error",
+    "id",
+    "sendAt"
+   ]
+  },
   "SearchResponse": {
    "type": "object",
    "properties": {
@@ -2851,28 +3283,63 @@
        "attachments": {
         "type": "array",
         "items": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "name": {
-           "type": "string"
-          },
-          "sizeBytes": {
-           "type": "number"
-          },
-          "isImage": {
-           "type": "boolean"
-          }
-         },
-         "required": [
-          "id",
-          "isImage",
-          "name",
-          "sizeBytes"
-         ]
+         "$ref": "#/components/schemas/AttachmentRef"
         }
+       },
+       "botName": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "linkPreviews": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/LinkPreview"
+        }
+       },
+       "poll": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/PollResponse"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "forwardedFrom": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "sender": {
+            "type": "string"
+           },
+           "conversation": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "conversation",
+           "sender"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
        },
        "editedAt": {
         "anyOf": [
@@ -2903,6 +3370,7 @@
       },
       "required": [
        "attachments",
+       "botName",
        "clientMessageId",
        "content",
        "conversationId",
@@ -2910,9 +3378,12 @@
        "createdAt",
        "deletedAt",
        "editedAt",
+       "forwardedFrom",
        "id",
        "lastReplyAt",
+       "linkPreviews",
        "pinned",
+       "poll",
        "reactions",
        "replyCount",
        "sender",

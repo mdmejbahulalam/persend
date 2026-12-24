@@ -7,7 +7,7 @@ import { MAX_FILE_BYTES, type FileResponse } from "@persend/shared";
 import type { Response } from "express";
 import { OrganizationGuard, RateLimit, RequirePermission } from "../common/guards.js";
 import { Auth, audit, type AuthContext, fail, Member, type Membership } from "../common/http.js";
-import { imageType, type Storage } from "../providers/storage.js";
+import { imageType, mediaType, type Storage } from "../providers/storage.js";
 import { DATABASE, STORAGE } from "../tokens.js";
 import { fileInclude, FilesService } from "./files.service.js";
 
@@ -44,12 +44,13 @@ export class FilesController {
   @Post() @RequirePermission("file.upload") @RateLimit(60, 60)
   @ApiConsumes("multipart/form-data")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_FILE_BYTES, files: 1 } }))
-  async upload(@Member() member: Membership, @UploadedFile() upload?: { buffer: Buffer; originalname: string }): Promise<FileResponse> {
+  async upload(@Member() member: Membership, @UploadedFile() upload?: { buffer: Buffer; originalname: string; mimetype?: string }): Promise<FileResponse> {
     if (!upload?.buffer.length) fail(400, "FILE_REQUIRED", "Choose a file to upload");
     const { organizationId } = member;
     const image = imageType(upload.buffer);
     // Anything that is not a recognised image is only ever downloaded, whatever it claims to be.
-    const mimeType = image ? (image === "jpg" ? "image/jpeg" : `image/${image}`) : "application/octet-stream";
+    const media = mediaType(upload.buffer, upload.mimetype);
+    const mimeType = image ? (image === "jpg" ? "image/jpeg" : `image/${image}`) : (media ?? "application/octet-stream");
     const storageKey = `org/${organizationId}/files/${randomUUID()}`;
     await this.db.withTenant(organizationId, (tx) => this.entitlements.assertStorage(tx, upload.buffer.length));
     await this.storage.put(storageKey, upload.buffer);
@@ -69,7 +70,7 @@ export class FilesController {
     const file = await this.db.withTenant(member.organizationId, (tx) => tx.file.findFirst({ where: { AND: [{ id: fileId }, this.files.visibleTo(member)] } }));
     const data = file && (await this.storage.get(file.storageKey));
     if (!file || !data) fail(404, "NOT_FOUND", "File not found");
-    const inline = file.mimeType.startsWith("image/");
+    const inline = /^(image|audio|video)\//.test(file.mimeType);
     res.setHeader("Content-Type", file.mimeType);
     res.setHeader("Content-Disposition", `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.name).replace(/['()*]/g, escape)}`);
     res.setHeader("X-Content-Type-Options", "nosniff");

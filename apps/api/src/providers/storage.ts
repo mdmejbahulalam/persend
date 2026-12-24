@@ -33,5 +33,16 @@ export function imageType(data: Buffer): "png" | "jpg" | "webp" | null {
   if (data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") return "webp";
   return null;
 }
+/**
+ * Sound and video that browsers can play, recognised from their first bytes. A container can hold
+ * either, so the sender's claim only chooses between the two.
+ */
+export function mediaType(data: Buffer, claimed = ""): string | null {
+  const kind = claimed.startsWith("audio/") ? "audio" : "video";
+  if (data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return `${kind}/webm`;
+  if (data.toString("ascii", 4, 8) === "ftyp") return `${kind}/mp4`;
+  if (data.toString("ascii", 0, 4) === "OggS") return `${kind}/ogg`;
+  return null;
+}
 export const contentTypeFor = (key: string) =>
   key.endsWith(".png") ? "image/png" : key.endsWith(".webp") ? "image/webp" : "image/jpeg";

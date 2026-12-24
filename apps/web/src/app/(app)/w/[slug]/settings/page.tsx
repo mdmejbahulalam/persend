@@ -3,6 +3,7 @@ import { Loading } from "@persend/ui";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { CustomEmoji } from "../../../../../components/collaboration-settings";
 import { DepartmentsEditor, InviteForm } from "../../../../../components/forms";
 import { Card, General, Members, PendingList, Roles } from "../../../../../components/settings-tabs";
 import { IntegrationsTab, SecurityTab } from "../../../../../components/security-settings";
@@ -16,6 +17,7 @@ function Settings() {
     { key: "invitations", label: "Invitations", show: can("member.invite") },
     { key: "roles", label: "Roles", show: can("role.manage") },
     { key: "departments", label: "Departments", show: can("department.manage") },
+    { key: "emoji", label: "Emoji", show: can("channel.create") },
     { key: "security", label: "Security and data", show: can("security.manage") || can("organization.export") },
     { key: "integrations", label: "Integrations", show: can("integration.manage") },
   ].filter((t) => t.show);
@@ -38,6 +40,7 @@ function Settings() {
         {tab === "invitations" && <><Card title="Invite people"><InviteForm orgId={org.id} /></Card><PendingList /></>}
         {tab === "roles" && <Roles />}
         {tab === "departments" && <Card title="Departments"><DepartmentsEditor orgId={org.id} /></Card>}
+        {tab === "emoji" && <CustomEmoji />}
         {tab === "security" && <SecurityTab />}
         {tab === "integrations" && <IntegrationsTab />}
       </div>

@@ -1,5 +1,6 @@
 // Request schemas and response shapes shared by the API and every client.
 import { z } from "zod";
+import { emojiValue } from "./messaging.js";
 import { ALL_PERMISSIONS, type Permission } from "./permissions.js";
 
 const text = (max: number, min = 1) => z.string().trim().min(min).max(max);
@@ -30,7 +31,11 @@ export const profileInput = z.strictObject({
   locale: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/).optional(),
   about: optional(500),
 });
-export const statusInput = z.strictObject({ status: z.enum(MANUAL_STATUSES).nullable(), customText: optional(100) });
+export const statusInput = z.strictObject({
+  status: z.enum(MANUAL_STATUSES).nullable(), customText: optional(100), emoji: emojiValue.nullable().optional(),
+  /** Clears the status after this long. */
+  clearAfterMinutes: z.number().int().min(1).max(60 * 24 * 30).nullable().optional(),
+});
 
 export const createOrganizationInput = z.strictObject({
   name: text(80, 2), slug, description: optional(500),
@@ -59,7 +64,7 @@ export interface MeResponse {
   user: {
     id: string; email: string; emailVerified: boolean; isPlatformAdmin: boolean; twoFactorEnabled: boolean; fullName: string; phone: string | null;
     timeZone: string; locale: string; about: string | null; hasAvatar: boolean; updatedAt: string;
-    status: (typeof MANUAL_STATUSES)[number] | null; customText: string | null;
+    status: (typeof MANUAL_STATUSES)[number] | null; customText: string | null; statusEmoji: string | null;
   };
   organizations: { id: string; name: string; slug: string; hasLogo: boolean }[];
 }
@@ -72,7 +77,9 @@ export interface MemberResponse {
   id: string; userId: string; fullName: string; email: string; status: "ACTIVE" | "SUSPENDED" | "REMOVED";
   jobTitle: string | null; employeeId: string | null; workLocation: string | null; hasAvatar: boolean;
   phone: string | null; timeZone: string; about: string | null;
-  presence: (typeof MANUAL_STATUSES)[number] | null; customText: string | null;
+  presence: (typeof MANUAL_STATUSES)[number] | null; customText: string | null; statusEmoji: string | null;
+  /** When a guest's access ends. */
+  expiresAt: string | null;
   department: { id: string; name: string } | null;
   roles: { id: string; key: string; name: string }[];
   joinedAt: string;

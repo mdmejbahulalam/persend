@@ -1,14 +1,15 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
 import type { MeResponse, OrganizationResponse, Permission } from "@persend/shared";
-import { Alert, Avatar, Button, Dialog, Input, Loading, Menu, MenuItem, MenuLabel, MenuSeparator, type Presence } from "@persend/ui";
-import { Bell, Bookmark, Building2, Check, ChevronsUpDown, CreditCard, Files, Home, KanbanSquare, Megaphone, Menu as MenuIcon, Plus, Search, Settings, Users, Video, UsersRound, X } from "lucide-react";
+import { Alert, Avatar, Button, Dialog, Input, Loading, Menu, MenuItem, MenuLabel, MenuSeparator, type Presence, Select } from "@persend/ui";
+import { Bell, Bookmark, Building2, Check, ChevronsUpDown, CreditCard, Files, Clock, FileText, Home, KanbanSquare, Megaphone, Menu as MenuIcon, Plus, Search, Settings, Users, Video, UsersRound, Workflow, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { create } from "zustand";
 import { api, errorMessage, ApiError } from "../lib/api";
 import { useLiveConnection } from "../lib/live";
+import { savedTheme, setTheme, type Theme, THEMES } from "../lib/theme";
 import { useMeetings } from "../lib/meetings";
 import { useNotifications } from "../lib/workplace";
 import { useAction, useDepartments, useOrganization } from "../lib/queries";
@@ -62,8 +63,12 @@ function UserMenu({ me, slug, memberId }: { me: MeResponse; slug: string; member
   const client = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
+  const [emoji, setEmoji] = useState("");
+  const [clearAfter, setClearAfter] = useState("");
+  const [appearance, setAppearance] = useState(false);
+  const [theme, choose] = useState<Theme>("system");
   const setStatus = useAction(
-    (v: { status: string | null; customText: string | null }) => api("/me/status", { method: "PUT", body: v }),
+    (v: { status: string | null; customText: string | null; emoji?: string | null; clearAfterMinutes?: number }) => api("/me/status", { method: "PUT", body: v }),
     [["me"], ["org"]],
   );
   const { user } = me;
@@ -75,18 +80,19 @@ function UserMenu({ me, slug, memberId }: { me: MeResponse; slug: string; member
           <Avatar name={user.fullName} presence={state?.presence} src={user.hasAvatar ? `/api/v1/me/avatar?v=${user.updatedAt}` : undefined} className="size-8" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium">{user.fullName}</span>
-            <span className="block truncate text-xs text-muted">{user.customText ?? state?.label ?? "Set a status"}</span>
+            <span className="block truncate text-xs text-muted">{user.statusEmoji && `${user.statusEmoji} `}{user.customText ?? state?.label ?? "Set a status"}</span>
           </span>
         </button>
       }>
         <MenuLabel>{user.email}</MenuLabel>
         {Object.entries(PRESENCE).map(([key, p]) => (
-          <MenuItem key={key} onSelect={() => setStatus.mutate({ status: key, customText: user.customText })}>
+          <MenuItem key={key} onSelect={() => setStatus.mutate({ status: key, customText: user.customText, emoji: user.statusEmoji })}>
             <span className="flex-1">{p.label}</span>{user.status === key && <Check className="size-4" />}
           </MenuItem>
         ))}
-        <MenuItem onSelect={() => { setText(user.customText ?? ""); setEditing(true); }}>Set a status message…</MenuItem>
+        <MenuItem onSelect={() => { setText(user.customText ?? ""); setEmoji(user.statusEmoji ?? ""); setClearAfter(""); setEditing(true); }}>Set a status message…</MenuItem>
         <MenuItem onSelect={() => setStatus.mutate({ status: null, customText: null })}>Clear status</MenuItem>
+        <MenuItem onSelect={() => { choose(savedTheme()); setAppearance(true); }}>Appearance…</MenuItem>
         <MenuSeparator />
         <MenuItem asChild><Link href={`/w/${slug}/people/${memberId}`}>View profile</Link></MenuItem>
         <MenuItem asChild><Link href={`/w/${slug}/account`}>Account settings</Link></MenuItem>
@@ -94,13 +100,33 @@ function UserMenu({ me, slug, memberId }: { me: MeResponse; slug: string; member
         <MenuItem onSelect={async () => { await api("/auth/logout", { method: "POST" }); client.clear(); router.replace("/login"); }}>Sign out</MenuItem>
       </Menu>
       <Dialog open={editing} title="Status message" onClose={() => setEditing(false)}>
-        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); setStatus.mutate({ status: user.status, customText: text || null }); setEditing(false); }}>
-          <Input label="What's happening?" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />
+        <form className="flex flex-col gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          setStatus.mutate({ status: user.status, customText: text.trim() || null, emoji: emoji.trim() || null, ...(clearAfter && { clearAfterMinutes: Number(clearAfter) }) });
+          setEditing(false);
+        }}>
+          <div className="flex gap-2">
+            <div className="w-24"><Input label="Emoji" maxLength={16} placeholder="🎧" value={emoji} onChange={(e) => setEmoji(e.target.value)} /></div>
+            <div className="flex-1"><Input label="What's happening?" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} /></div>
+          </div>
+          <Select label="Clear after" value={clearAfter} onChange={(e) => setClearAfter(e.target.value)}>
+            <option value="">Don't clear</option>
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="240">4 hours</option>
+            <option value="1440">1 day</option>
+            <option value="10080">1 week</option>
+          </Select>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
             <Button type="submit">Save</Button>
           </div>
         </form>
+      </Dialog>
+      <Dialog open={appearance} title="Appearance" onClose={() => setAppearance(false)}>
+        <Select label="Theme on this device" value={theme} onChange={(e) => { const next = e.target.value as Theme; choose(next); setTheme(next); }}>
+          {THEMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </Select>
       </Dialog>
     </>
   );
@@ -139,6 +165,9 @@ function Sidebar() {
         <NavLink {...link("announcements")}><Megaphone className="size-4" />Announcements</NavLink>
         <NavLink {...link("files")}><Files className="size-4" />Files</NavLink>
         <NavLink {...link("saved")}><Bookmark className="size-4" />Saved</NavLink>
+        <NavLink {...link("later")}><Clock className="size-4" />Later</NavLink>
+        <NavLink href={`${base}/docs`} active={path.startsWith(`${base}/docs`)}><FileText className="size-4" />Documents</NavLink>
+        <NavLink {...link("workflows")}><Workflow className="size-4" />Workflows</NavLink>
         {can("member.view") && <NavLink {...link("teams")}><UsersRound className="size-4" />Teams</NavLink>}
         {can("member.view") && <NavLink href={`${base}/people`} active={path === `${base}/people`}><Users className="size-4" />People</NavLink>}
         {can("billing.manage") && <NavLink {...link("billing")}><CreditCard className="size-4" />Billing</NavLink>}

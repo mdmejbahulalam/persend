@@ -8,7 +8,7 @@ export function Menu({ trigger, children, ...content }: { trigger: ReactNode; ch
     <Dropdown.Root>
       <Dropdown.Trigger asChild>{trigger}</Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content sideOffset={4} className="z-50 min-w-56 rounded-lg border border-border bg-surface p-1 text-[13px] text-text shadow-lg" {...content}>
+        <Dropdown.Content sideOffset={4} className="z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-56 overflow-y-auto rounded-lg border border-border bg-surface p-1 text-[13px] text-text shadow-lg" {...content}>
           {children}
         </Dropdown.Content>
       </Dropdown.Portal>

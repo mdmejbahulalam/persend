@@ -134,7 +134,7 @@ function Conversation({ conversation }: { conversation: ConversationDetail }) {
           <div className="shrink-0 px-3 pb-2">
             <Typing conversation={conversation} />
             {conversation.canPost ? (
-              <Composer key={id} label={`Message ${conversation.channel ? "#" : ""}${conversation.name}`} people={people.filter((p) => p.id !== self)}
+              <Composer key={id} conversationId={id} label={`Message ${conversation.channel ? "#" : ""}${conversation.name}`} people={people.filter((p) => p.id !== self)}
                 onSubmit={(content, files) => { atBottom.current = true; send(id, content, files); }}
                 onTyping={(typing) => void emit(typing ? "typing:start" : "typing:stop", { conversationId: id })}
                 onEditLast={() => mine && setEditing(mine.id)} />
